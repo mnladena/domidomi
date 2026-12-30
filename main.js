@@ -243,22 +243,26 @@ function startFight(){
   say('');
 }
 // Shared result screen. mock keeps the upper half clear so Bang Jali stays visible.
-function showResult({mock,quote,kicker,title,body,button,next}){
+// dare holds back the quote, then the button, until he has finished laughing.
+function showResult({mock,dare,quote,kicker,title,body,button,next}){
   clearQuip();
   mode='end';after=null;myTurn=false;promptText();say('');scoreboard();
   $('combat').hidden=$('help').hidden=true;$('hand').replaceChildren();$('actions').replaceChildren();
   document.body.classList.remove('warning');
   $('end').hidden=false;
   $('end').classList.toggle('mocking',mock);
+  $('end').classList.toggle('dare',!!dare);
   $('end').innerHTML=(quote?'<blockquote>“'+quote+'”</blockquote>':'')+'<div>'+kicker+'</div><h1>'+title+'</h1>'+body+'<button id="again">'+button+'</button>';
   $('again').onclick=next;
 }
 function endRound(){
   const done=s.champion!==null,first=done?s.champion:s.winner;
   laughAt=-10;
-  const quote=first===JALI?taunt():first===0&&!done?jaliLine('grumble'):'';
+  const dare=done&&first===JALI;
+  let quote=first===JALI?taunt():first===0&&!done?jaliLine('grumble'):'';
+  if(dare)quote='Masih mau nantang ngga lu?';
   const rows=s.p.map((p,i)=>'<div class="'+(i===first?'best':'')+'"><b>'+NAMES[i]+'</b><span>+'+p.left+'</span><strong>'+p.total+'</strong></div>').join('');
-  showResult({mock:true,quote,
+  showResult({mock:true,dare,quote,
     kicker:(s.passes===s.p.length?'GAPLE  •  ':'')+(done?'NILAI AKHIR':'RONDE '+s.round),
     title:first===0?(done?'KAMU JUARA!':'KAMU MENANG'):NAMES[first]+(done?' JUARA':' MENANG'),
     body:'<div class="scores">'+rows+'</div><p>'+(done?'Titik paling sedikit jadi juara.':'Berakhir saat ada yang mencapai '+LIMIT+' titik. Paling sedikit menang.')+'</p>',
@@ -387,7 +391,8 @@ function advance(){
 function pose(dt){
   const elapsed=mode==='rage'?now-rageAt:fight?10:0;
   const mocking=mode==='end'&&laughAt>=0;
-  const t=now-laughAt,ha=mocking?chuckle(t):0,smirk=mocking?smooth(t/.24):0;
+  const t=now-laughAt,daring=mode==='end'&&!fight&&s.champion===JALI&&t>2.6&&t<3.7;
+  const ha=daring?.45*Math.abs(Math.sin(now*13)*Math.sin(now*5.3)):mocking?chuckle(t):0,smirk=mocking?smooth(t/.24):0;
   const grinPose=smirk*(1-smooth((t-2.18)/.35));
   const angry=clamp(elapsed*2.9)*(1-smirk),flip=smooth((elapsed-.64)/.53),stand=smooth((elapsed-.56)/1.42);
   const f=fight,breathe=Math.sin(now*2.95),punch=f?Math.sin(PI*clamp((now-f.punchAt)/.32)):0;

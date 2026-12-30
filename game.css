@@ -148,11 +148,16 @@ body:has(#combat:not([hidden])) #audioToggle{bottom:calc(4% + 4.2em)}
 #end.mocking p{font-family:'Segoe UI',sans-serif;font-size:.82em;margin:0 0 1.2em}
 blockquote{margin:0 0 1.3em;max-width:min(84vw,26em);position:relative;background:#ffebbc;color:#231424;border-radius:.48em;padding:.62em .95em;font-size:1.15em;letter-spacing:.018em;box-shadow:0 4px #150b18;animation:quip .26s ease-out}
 blockquote:before{content:'';position:absolute;left:42%;bottom:98%;border:solid transparent;border-width:0 .12em .68em .9em;border-bottom-color:#ffebbc}
+/* Bang Jali laughs first, then dares the player, and only then the button shows. */
+#end.dare blockquote{animation:quip .26s 2.6s ease-out backwards}
+#end.dare button{animation:reveal .3s 3.7s ease-out backwards}
+@keyframes reveal{from{visibility:hidden;opacity:0}to{visibility:visible;opacity:1}}
 @keyframes quip{from{transform:scale(.8) translateY(.6em);opacity:0}to{transform:scale(1);opacity:1}}
 @media(max-height:540px){
   #end.mocking{padding-bottom:2.8vh}
   #end.mocking p,blockquote{margin-bottom:.55em}
   #end.mocking h1{font-size:8vh}
+  #end.dare p{display:none}
   blockquote{font-size:1em}
 }
 .scores{display:grid;grid-template-columns:repeat(2,1fr);gap:.4em;margin:.1em 0 .7em;width:min(80vw,17em)}
