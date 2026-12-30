@@ -1,9 +1,10 @@
 // Run with node selfcheck.js
-const {newGame,nextRound,legalMoves,play,pass,aiMove,pips,LIMIT} = require('./rules');
+const {newGame,nextRound,legalMoves,play,draw,pass,aiMove,pips,LIMIT} = require('./rules');
 const assert = require('node:assert/strict');
 
-function table(hands,ends,turn=0){
+function table(hands,ends,turn=0,reserve=[]){
   const s=newGame();
+  s.reserve=reserve;
   s.turn=turn;
   s.p.forEach((p,i)=>p.hand=hands[i]);s.ends=ends;s.chain=[ends];
   return s;
@@ -29,6 +30,20 @@ assert.equal(last.phase,'over');
 assert.deepEqual(last.p.map(p=>p.left),[0,2]);
 assert.equal(play(last,{ti:0,end:0}),false);
 
+// A stuck player draws from the pile until a card fits, and passes only once it is empty.
+const d=table([[[1,1]],[[3,3]]],[0,4],0,[[4,6],[2,2]]);
+assert.equal(pass(d),false);
+assert.ok(draw(d));
+assert.equal(d.turn,0);
+assert.deepEqual(legalMoves(d),[]);
+assert.ok(draw(d));
+assert.deepEqual(d.p[0].hand,[[1,1],[2,2],[4,6]]);
+assert.deepEqual([...d.p[0].lacks],[0,4]);
+assert.equal(draw(d),false);
+assert.ok(play(d,{ti:2,end:1}));
+assert.equal(draw(d),false);
+assert.ok(pass(d));
+
 // Two passes in a row block the round. Ties go to the lowest single card.
 const block=hands=>{const g=table(hands,[0,0]);for(let i=0;i<2;i++){assert.equal(g.phase,'play');assert.ok(pass(g))}return g};
 assert.equal(block([[[6,6]],[[1,4]]]).winner,1);
@@ -52,7 +67,7 @@ for(let k=0;k<500;k++){
   }
 }
 
-let rounds=0,blocked=0;const champions=[0,0];
+let rounds=0,blocked=0,drawn=0;const champions=[0,0];
 for(let k=0;k<500;k++){
   const game=newGame();
   for(;;){
@@ -60,13 +75,15 @@ for(let k=0;k<500;k++){
     assert.equal(new Set([...game.reserve,...game.p.flatMap(p=>p.hand)].map(String)).size,28);
     const before=game.p.map(p=>p.total);
     for(let i=0;game.phase==='play';i++){
-      assert.ok(i<40);
+      assert.ok(i<60);
       const move=aiMove(game);
-      assert.ok(move?play(game,move):pass(game));
+      if(!move&&draw(game))drawn++;else assert.ok(move?play(game,move):pass(game));
       const c=game.chain;
       for(let j=1;j<c.length;j++)assert.equal(c[j-1][1],c[j][0]);
       assert.deepEqual(game.ends,[c[0][0],c.at(-1)[1]]);
-      assert.equal(c.length+game.p.reduce((n,p)=>n+p.hand.length,0),14);
+      assert.equal(new Set([...c.map(t=>[Math.min(...t),Math.max(...t)]),...game.reserve,...game.p.flatMap(p=>p.hand)].map(String)).size,28);
+      const other=1-game.turn;
+      for(const v of game.p[other].lacks)assert.ok(!game.p[other].hand.some(t=>t.includes(v)));
     }
     const left=game.p.map(p=>pips(p.hand));
     assert.equal(left[game.winner],Math.min(...left));
@@ -80,4 +97,12 @@ for(let k=0;k<500;k++){
     nextRound(game);
   }
 }
-console.log('selfcheck OK',{roundsPerMatch:rounds/500,blocked:blocked/rounds,champions});
+// The music loops stay in range and join end to start without a click.
+const {composeTune,TUNE_RATE}=require('./music');
+for(const [name,seconds] of [['title',36],['slow',55],['duel',25]]){
+  const wave=composeTune(name,TUNE_RATE);
+  assert.ok(wave.length/TUNE_RATE>seconds);
+  assert.ok(wave.every(v=>Math.abs(v)<=.901));
+  assert.ok(Math.abs(wave[0]-wave.at(-1))<.15);
+}
+console.log('selfcheck OK',{roundsPerMatch:rounds/500,blocked:blocked/rounds,drawsPerRound:drawn/rounds,champions});

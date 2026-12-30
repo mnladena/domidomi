@@ -2,6 +2,8 @@
 // Solved so the thumb and finger pads touch opposite faces of a card.
 // One hand cradles the whole fan: fingers spread behind it, thumb in front.
 const fanPose=[[0.727,-0.044,0.942,0.046,-0.192],[.6,.3,.1,.05],[.74,.4,.2,0],[.8,.45,.2,-.08],[1.05,.7,.3,-.15]];
+// The player sees the palm side: only the thumb shows, pressed over the lower edge.
+const ownFanPose=[[.727,.45,.6,0,-.05],[.38,.34,.12,.05],[.45,.4,.2,0],[.55,.45,.2,-.08],[.8,.6,.3,-.15]];
 const restPose=[[.3,.05,.2,.2,.2],[.3,.4,.2,.07],[.32,.45,.22,0],[.36,.5,.24,-.06],[.42,.55,.26,-.13]];
 const playPose=[[.596,.338,.724,.064,-.1],[.966,.693,.237,.082],[1.005,.753,.353,.25],[1.165,.7,.257,.135],[1.235,.708,.26,.138]];
 const openPose=[[.25,.1,.45,.05,-.1],[.55,.35,.15,.1],[.6,.38,.15,.03],[.7,.42,.15,-.04],[.8,.45,.18,-.12]];
@@ -31,9 +33,9 @@ function gripFrame(hand,pose,kind){
   const quat=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)).invert();
   return {pose,quat,pos:origin.applyQuaternion(quat).multiplyScalar(-handScale)};
 }
-function makeGrip(skin,watch=false){
-  const root=new T.Group(),hand=makeHand(root,skin,fanPose);
-  const fan=gripFrame(hand,fanPose,'fan'),play=gripFrame(hand,playPose,'play'),rest=gripFrame(hand,restPose,'rest');
+function makeGrip(skin,watch=false,hold=fanPose){
+  const root=new T.Group(),hand=makeHand(root,skin,hold);
+  const fan=gripFrame(hand,hold,'fan'),play=gripFrame(hand,playPose,'play'),rest=gripFrame(hand,restPose,'rest');
   hand.root.scale.setScalar(handScale);
   if(watch){
     const strap=group(hand.bones[0],0,0,.012);
@@ -56,7 +58,7 @@ function shapeGrip(g,a,b=a,k=0,open=0){
   setHandPose(g.hand,pose,openPose,open);
 }
 const ownSkin=0xc77a4f;
-const grip=makeGrip(ownSkin,true),rivalGrip=makeGrip(skinTone),support=makeGrip(ownSkin),rivalLeft=makeGrip(skinTone);
+const grip=makeGrip(ownSkin,true),rivalGrip=makeGrip(skinTone),support=makeGrip(ownSkin,false,ownFanPose),rivalLeft=makeGrip(skinTone);
 const sleeve=cyl(scene,0x8b402d,0,0,0,.112,.137,1);
 const leftSleeve=cyl(scene,0x8b402d,0,0,0,.112,.137,1);
 const handShadow=shadow(scene,0,1.054,0,1,1);
@@ -104,10 +106,19 @@ function holdFan(g,cards,mine){
   if(mine)pos.copy(camera.localToWorld(rack.userData.center.clone()));
   const n=new T.Vector3(0,1,0).applyQuaternion(quat);
   const down=new T.Vector3(1,0,0).applyQuaternion(quat);
-  pos.addScaledVector(down,size*(mine?.42:.3)).addScaledVector(n,size*(mine?.012:.02));
-  placeGrip(g,pos,n,down,size*1.9,-1,mine?-.42:-.95);
-  shapeGrip(g,g.fan);
-  if(!mine)clearGrip(g);
+  if(mine){
+    pos.addScaledVector(down,size*.3).addScaledVector(n,size*.05);
+    placeGrip(g,pos,n,down,size*2.4,-1,-.3);
+    return shapeGrip(g,g.fan);
+  }
+  // Bang Jali grips the side of the fan, so no card runs through his palm. The
+  // wider and thicker the fan, the further out his hand and the wider his thumb.
+  const few=Math.max(0,7-cards.length),side=new T.Vector3(1,0,0).transformDirection(body.matrixWorld);
+  pos.addScaledVector(down,size*(cards.length>4?.34:.2)).addScaledVector(side,size*(1.09-.103*few)).addScaledVector(n,size*(.018+.014*few));
+  placeGrip(g,pos,n,down,size*1.9,-1,-.95);
+  const [[flex,...thumb],...fingers]=g.fan.pose;
+  shapeGrip(g,{...g.fan,pose:[[flex+.073*few,...thumb],...fingers]});
+  clearGrip(g);
 }
 // The free right hand waits on the wood beside the cards.
 function restHand(g,mine){
@@ -153,13 +164,14 @@ function showHands(){
   grip.root.visible=rivalGrip.root.visible=rivalLeft.root.visible=support.root.visible=false;
   sleeve.visible=leftSleeve.visible=handShadow.visible=false;
   arms.forEach(a=>a.hand.visible=true);
-  if(mode!=='cards'&&!(mode==='end'&&!fight))return;
+  if(mode!=='cards'&&!seated()&&!(mode==='end'&&!fight))return;
   camera.updateMatrixWorld();body.updateWorldMatrix(true,true);
   const moving=!!drag||!!motion;
   const mine=!!drag||!!motion?.mine;
-  const cards=handModels.filter((_,i)=>!drag?.moved||i!==drag.ti);
-  const rivals=backs.children.filter(m=>m.visible);
-  if(cards.length){holdFan(support,cards,true);playerArm(support,leftSleeve,-1)}
+  const joining=motion?.draw&&motion.o.held?motion.o.m:null;
+  const cards=handModels.filter((m,i)=>m!==joining&&(!drag?.moved||i!==drag.ti));
+  const rivals=backs.children.filter(m=>m.visible&&m!==joining);
+  if(cards.length&&!seated()){holdFan(support,cards,true);playerArm(support,leftSleeve,-1)}
   if(rivals.length){holdFan(rivalLeft,rivals,false);rivalArm(rivalLeft,arms[1])}
   if(mode==='cards'){restHand(grip,true);playerArm(grip,sleeve,1)}
   if(rivals.length){restHand(rivalGrip,false);rivalArm(rivalGrip,arms[0])}
@@ -170,11 +182,12 @@ function showHands(){
   const active=drag?handModels[drag.ti]:motion.o.m;
   const {pos,size,quat}=cardInWorld(active);
   const retreat=!drag&&!motion.o.held;
-  const back=retreat?smooth((motion.age-motion.hold-.05)/.45):0;
+  const back=retreat?smooth((motion.age-motion.hold-.05)/(motion.back-.05)):0;
   const reach=drag?smooth((now-drag.began)/.13):motion.swipe?1:smooth(motion.age/pluck(motion));
   const open=Math.max(1-reach,retreat?smooth((motion.age-motion.hold)/.11):0);
   if(retreat){pos.copy(motion.release);quat.copy(motion.releaseQ)}
-  const n=new T.Vector3(0,1,0).applyQuaternion(quat);
+  // A drawn card starts face down, so its back takes the place of its face.
+  const n=new T.Vector3(0,!drag&&motion.draw?-1:1,0).applyQuaternion(quat);
   // Pull an upright card out by its side, then carry it by the edge nearest the owner.
   const tangent=new T.Vector3(side*Math.abs(n.z),0,side*Math.max(.1,n.y)).projectOnPlane(n).normalize();
   const local=tangent.clone().applyQuaternion(quat.clone().invert());

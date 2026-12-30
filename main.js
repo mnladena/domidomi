@@ -1,16 +1,23 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const guide=[
-  ['CARA MAIN GAPLE','Kamu lawan Bang Jali. Masing-masing memegang tujuh kartu. Sisanya disisihkan tertutup dan tidak diambil lagi. Habiskan kartumu lebih dulu untuk menang ronde.'],
+  ['CARA MAIN GAPLE','Kamu lawan Bang Jali. Masing-masing memegang tujuh kartu. Sisanya jadi tumpukan ambil di meja. Habiskan kartumu lebih dulu untuk menang ronde.'],
   ['KARTU PEMBUKA','Balak adalah kartu dengan dua sisi yang sama. Ronde pertama dibuka balak tertinggi. Ronde berikutnya dibuka pemenang ronde sebelumnya dengan salah satu balaknya. Kalau tak punya, balak tertinggi di meja yang membuka.'],
   ['SAMBUNG ANGKA','Cocokkan jumlah titik di salah satu sisi kartu dengan ujung rangkaian. Misalnya, sambung 3–5 ke ujung 3. Ujung itu sekarang menjadi 5. Sisi kosong bernilai 0.'],
   ['TARUH KARTU','Seret kartu terang ke penanda yang cocok. Lepaskan saat penanda hijau. Kamu juga bisa mengetuk kartu dan memilih ujung jika keduanya cocok. Lepas tepat di atas titik yang cocok untuk menumpuk.'],
-  ['PAS DAN GAPLE','Tekan PAS kalau tidak bisa menyambung. Ingat angka yang bikin Bang Jali pas, lalu tutup ujung dengan angka itu. Kalau dua-duanya mentok, namanya gaple. Titik tersisa paling sedikit menang.'],
+  ['AMBIL, PAS, DAN GAPLE','Tidak punya kartu yang cocok? Tekan AMBIL KARTU. Kamu mengambil dari tumpukan sampai dapat yang bisa dimainkan. Kalau tumpukan habis, baru PAS. Kalau dua-duanya mentok, namanya gaple. Titik tersisa paling sedikit menang.'],
   ['HITUNG TITIK','Setiap ronde selesai, titik di kartu yang tersisa ditambahkan ke nilaimu. Begitu ada yang mencapai '+LIMIT+' titik, permainan berakhir. Nilai paling kecil juara.']
 ];
 let s,mode,now=0,until=0,after=null,myTurn=false,sel=null,page=-1,noticeUntil=0;
 let rageAt=0,fight,shake=0,flash=0,hitColor='',lookX=0,lookY=0,angleX=0,angleY=0;
 let laughAt=-10,quipUntil=0;
+// Small talk before the first deal. One of these is picked each time; Bang Jali speaks first.
+const chats=[
+  ['Eh, ada lu! Belom tidur, Bang?','Belom. Kebagian jaga ronda malem ini.','Pas bener. Gaple, yuk! Kartunye udah gue kocok.','Boleh. Tapi jangan ngambek kalo kalah, ye.','Gue? Ngambek? Kagak pernah! Meja aje yang suka kebalik sendiri.'],
+  ['Kopi ada, kartu ada. Lawannye yang kagak ada.','Nih, gue udah dateng.','Lu? Kemaren aje lu kalah ampe minta pulang!','Itu kemaren. Sekarang beda cerita.','Ya udah, duduk! Yang kalah beliin gorengan, ye.'],
+  ['Sepi amat malem ini. Maling aje pada libur.','Mending kite main gaple, Bang Jali.','Nah, itu baru omongan! Tapi gue kagak maen pelan, ye.','Bagus. Gue juga kagak.','Belagu bener. Sini, gue bagi kartunye!']
+];
+let chat,line=0,spokeAt=-9;
 const jaliLines={
   ahead:['Dua lagi, nih. Siapin kopinye!', 'Nah, tinggal dua. Lu siap kalah?', 'Dua lagi, Bang! Jangan ngambek, ye.'],
   behind:['Lah, kartu lu tinggal dua?', 'Waduh, gue kudu puter otak nih.', 'Buset, cepet amat lu!'],
@@ -97,15 +104,15 @@ function scoreboard(){
     const value=fight?fight.hp[i]:p.hand.length;
     const title=fight?value+' <small>/ 100</small>':p.total+' TITIK';
     const meter=fight?'<div class="meter"><div style="width:'+value+'%"></div></div>':
-      '<div class="count">'+Array.from({length:HAND_SIZE},(_,j)=>'<i class="'+(j<value?'filled':'')+'"></i>').join('')+'</div>';
+      '<div class="count">'+Array.from({length:Math.max(HAND_SIZE,value)},(_,j)=>'<i class="'+(j<value?'filled':'')+'"></i>').join('')+'</div>';
     $(i?'enemy':'player').innerHTML='<div class="name"><strong>'+NAMES[i]+'</strong><span>'+title+'</span></div>'+meter;
   });
-  $('round').innerHTML=fight?'DUEL<b>VS</b>':'RONDE<b>'+String(s.round).padStart(2,'0')+'</b>';
+  $('round').innerHTML=fight?'DUEL<b>VS</b>':'RONDE<b>'+String(s.round).padStart(2,'0')+'</b><small>TUMPUKAN '+s.reserve.length+'</small>';
 }
 function positionButtons(){
   Array.from($('hand').children).forEach((btn,i)=>{
-    const {x,y,w,k}=handLayout(i,handModels.length);
-    Object.assign(btn.style,{top:y-w*1.04+'px',left:x-w*.47+'px',width:w*.94+'px',height:w*2.08+'px',transform:'rotate('+k*.102+'rad)'});
+    const {x,y,w,a}=handLayout(i,handModels.length);
+    Object.assign(btn.style,{top:y-w*1.04+'px',left:x-w*.47+'px',width:w*.94+'px',height:w*2.08+'px',transform:'rotate('+a+'rad)'});
   });
 }
 function renderCards(){
@@ -127,8 +134,9 @@ function renderCards(){
   });
   positionButtons();
   arrangeBacks(s.p[JALI].hand.length);
+  stock.forEach((card,i)=>card.visible=i<s.reserve.length);
   scoreboard();
-  if(active&&!moves.length)action('PAS',passTurn);
+  if(active&&!moves.length)action(s.reserve.length?'AMBIL KARTU':'PAS',stuckTurn);
 }
 function waitFor(seconds,fn){
   myTurn=false;sel=null;until=now+seconds;after=fn;renderCards();
@@ -136,9 +144,17 @@ function waitFor(seconds,fn){
 function nextStep(){
   if(s.phase==='over')return endRound();
   if(s.turn)return waitFor(.7,()=>{
-    const mv=aiMove(s);if(mv)place(mv);else passTurn();
+    const mv=aiMove(s);if(mv)place(mv);else stuckTurn();
   });
   myTurn=true;renderCards();
+}
+function stuckTurn(){
+  if(!draw(s))return passTurn();
+  const mine=s.turn===0;
+  say(s.message);sfx.lift(mine?0:-.3);sfx.play('slide',.3,1.1,-.3,.2);
+  // Keep drawing without another tap until a card fits or the pile is empty.
+  waitFor(0,()=>!legalMoves(s).length&&s.reserve.length?stuckTurn():nextStep());
+  until=now+takeStock(mine);
 }
 function passTurn(){
   if(!pass(s))return;
@@ -148,7 +164,8 @@ function passTurn(){
 }
 function place(mv,swipe){
   const mine=s.turn===0;
-  const source=mine?handModels[mv.ti]:backs.children[mv.ti];
+  // His cards show only their backs, so he can always pull the free outer one.
+  const source=mine?handModels[mv.ti]:backs.children[0];
   const left=mv.end===0,original=s.p[s.turn].hand[mv.ti];
   if(!play(s,mv))return;
   const placed=left?s.chain[0]:s.chain.at(-1);
@@ -161,11 +178,48 @@ function place(mv,swipe){
     waitFor(s.phase==='over'?1.2:.28,nextStep);
   });
 }
+// The title sits over the live scene. Starting slides the view back to the seat.
+let leaving=0;
+function showTitle(){
+  mode='title';after=null;myTurn=false;leaving=0;sfx.music('title');
+  $('hand').replaceChildren();$('actions').replaceChildren();promptText();say('');
+  $('title').hidden=false;$('help').hidden=true;document.body.classList.add('titled');
+  $('start').focus({preventScroll:true});
+}
+function seated(){return mode==='title'||mode==='talk'}
+function leaveTitle(next){
+  if(leaving)return;
+  leaving=now;$('title').classList.add('leaving');
+  after=next;
+}
+function startTalk(){
+  mode='talk';after=null;$('title').hidden=true;$('talk').hidden=false;
+  chat=chats[Math.floor(Math.random()*chats.length)];speak(0);
+}
+function speak(i){
+  if(i>=chat.length)return endTalk();
+  const mine=i%2;
+  line=i;spokeAt=mine?-9:now;
+  $('talk').classList.toggle('mine',!!mine);
+  $('talk').querySelector('strong').textContent=NAMES[mine?0:JALI];
+  const p=$('talk').querySelector('p');p.textContent=chat[i];
+  p.style.animation='none';p.offsetWidth;p.style.animation='';
+  $('reply').textContent=i===chat.length-1?'BAGI KARTU':'LANJUT  ›';
+  $('reply').focus({preventScroll:true});sfx.play('tap',.22,mine?1.5:1.1);
+}
+function endTalk(){
+  let seen=false;
+  try{seen=!!localStorage.getItem('gapleRondeTutorial')}catch{}
+  reset();if(!seen)tutorial(0);
+}
+$('talk').onclick=e=>e.target.id==='hush'?endTalk():speak(line+1);
+$('learn').onclick=()=>leaveTitle(()=>{reset();tutorial(0)});
+$('start').onclick=()=>leaveTitle(startTalk);
 function reset(){
   clearQuip();laughAt=-10;sfx.reset();
   s=newGame();mode='cards';after=null;sel=null;myTurn=false;fight=null;shake=flash=0;
-  $('end').hidden=$('combat').hidden=true;$('help').hidden=false;
-  document.body.classList.remove('fighting','warning');
+  $('end').hidden=$('combat').hidden=$('title').hidden=$('talk').hidden=true;$('help').hidden=false;
+  document.body.classList.remove('fighting','warning','titled');
   say('');resetTable();framePost();nextStep();
 }
 function startRound(){
@@ -179,11 +233,12 @@ function rage(){
   $('help').hidden=$('end').hidden=true;mode='rage';rageAt=now;myTurn=false;after=null;
   shake=.04;
   $('hand').replaceChildren();$('actions').replaceChildren();say('');
-  promptText('“CURANG KAMU!”','');sfx.sceneLevel(true);sfx.play('knock',.94,.64);
+  promptText('“CURANG KAMU!”','');sfx.sceneLevel(true);sfx.music(null);sfx.play('knock',.94,.64);
 }
 function startFight(){
   mode='fight';fight={hp:[100,100],attack:now+2.8,arm:1,punchAt:-10,blockAt:-10,dodgeAt:-10,
     side:1,lean:1,stun:0,recoil:-10,chain:0,guard:0,enemyHit:-10};
+  sfx.music('duel');
   document.body.classList.add('fighting');$('combat').hidden=false;scoreboard();
   say('');
 }
@@ -221,7 +276,7 @@ function knockout(won){
   mode='knockout';fight.ko=now;fight.won=won;
   $('combat').hidden=$('help').hidden=true;
   document.body.classList.remove('warning');
-  say('');promptText('K.O.');sfx.play('block',.68,.47,0,.24);
+  say('');promptText('K.O.');sfx.music(null);sfx.play('block',.68,.47,0,.24);
 }
 function impact(color,power){
   hitColor=color;flash=power;shake=.06;
@@ -315,6 +370,7 @@ function advance(){
     if(elapsed>2.65)startFight();
     return;
   }
+  if(mode==='title'&&leaving&&now-leaving>.62)after();
   if(mode!=='cards')return;
   if(after&&now>=until){const fn=after;after=null;fn()}
   if(mode!=='cards')return;
@@ -346,6 +402,11 @@ function pose(dt){
   const portrait=clamp((.97-camera.aspect)*1.55);
   angleX=mix(angleX,lookX,1-Math.exp(-6*dt));angleY=mix(angleY,lookY,1-Math.exp(-6*dt));
   camera.fov=56+portrait*10+stand*3-(f?0:10)*smirk;
+  if(mode==='title'){
+    // Keep Bang Jali clear of the logo: beside it, or below it on a tall screen.
+    const k=leaving?1-smooth((now-leaving)/.6):1,tall=camera.aspect<1.1;
+    camera.setViewOffset(innerWidth,innerHeight,tall?0:-.21*innerWidth*k,tall?-.27*innerHeight*k:0,innerWidth,innerHeight);
+  }else if(camera.view)camera.clearViewOffset();
   camera.updateProjectionMatrix();
   const jitter=()=>shake*(Math.random()-.5);
   camera.position.set(angleX*.068+dodge*.59+jitter(),2.99-stand*.58+jitter()-collapse*1.79,2.51+.19*stand+Math.sin(flip*PI)*.41+jitter());
@@ -372,14 +433,16 @@ function pose(dt){
   fury.scale.setScalar(angry*(1.18+.22*Math.sin(now*21)));
   eyeLight.color.set(angry>.4?0xffdbb7:0xffedcf);
   mouth.visible=smirk<.18;grin.visible=!mouth.visible;
-  mouth.scale.y=1+angry*.39+bounce*2;
+  // Talk for about as long as the line takes to say.
+  const speaking=mode==='talk'&&now-spokeAt<chat[line].length*.045;
+  mouth.scale.y=1+angry*.39+bounce*2+(speaking?1.5*Math.abs(Math.sin(now*13)*Math.sin(now*5.3)):0);
   grin.scale.x=.62+.38*smirk;
   const gape=ha+.23*grinPose;
   for(const part of [laughMouth,tongue]){
     part.scale.y=1+gape*.5;part.position.y=-.033*gape;
   }
   jaw.position.y=-.039*smirk-.045*gape;
-  backs.visible=mode==='cards'||mode==='end'&&!fight;
+  backs.visible=mode==='cards'||seated()||mode==='end'&&!fight;
   backs.position.y=.177;
   body.updateWorldMatrix(true,false);
   if(tossTime<0)aboveWood(backs.position,.285);
@@ -414,8 +477,9 @@ function pose(dt){
     g.rotation.z=d*(.17+.13*breathe)-ext*d*.77;
     g.scale.setScalar(1.1-.17*portrait);
   });
-  rack.visible=elapsed<.68&&!f;
+  rack.visible=elapsed<.68&&!f&&!seated();
   animateHand(dt,now,sel);
+  poseDraw();
   if(targets.length)projectTargets();
   drawDrag();
   showHands();
@@ -432,6 +496,5 @@ function frame(t){
   }
   pose(page<0?dt:0);renderer.render(scene,camera);requestAnimationFrame(frame);
 }
-resize();reset();
-try{if(!localStorage.getItem('gapleRondeTutorial'))tutorial(0)}catch{tutorial(0)}
+resize();reset();showTitle();
 requestAnimationFrame(frame);

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Gaple • Pos Ronda</title>
+<title>Domidomi • Gaple Pos Ronda</title>
+<link rel="icon" href="assets/logo.svg">
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
@@ -34,10 +35,21 @@
     </g>
   </svg>
 </button>
+<main id="title" hidden>
+  <img src="assets/logo.svg" alt="Domidomi" draggable="false">
+  <p>Gaple lawan Bang Jali di pos ronda</p>
+  <button id="start">MULAI MAIN</button>
+  <button id="learn">CARA MAIN</button>
+</main>
+<div id="talk" role="dialog" aria-live="polite" aria-label="Obrolan pembuka" hidden>
+  <strong></strong><p></p>
+  <footer><button id="hush">LEWATI</button><button class="primary" id="reply">LANJUT  ›</button></footer>
+</div>
 <div id="guide" hidden></div>
 <div id="end" hidden></div>
 <script src="vendor/engine.js"></script>
 <script src="assets/sounds.js"></script>
+<script src="music.js"></script>
 <script src="sound.js"></script>
 <script src="rules.js"></script>
 <script src="assets/hand.js"></script>

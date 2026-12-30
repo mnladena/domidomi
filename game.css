@@ -22,17 +22,18 @@ strong:before{content:'';width:.54em;height:.54em;transform:rotate(45deg);backgr
 .meter:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#10091a70 calc(10% - 2px) 10%)}
 .count{display:flex;gap:5px;margin-top:7px}
 #enemy .count{flex-direction:row-reverse}
-.count i{width:.68em;height:1.15em;border:1px solid #ffffff54;background:#181425ad;border-radius:2px;transform:rotate(9deg);box-shadow:0 2px 3px #08091988}
+.count i{flex:0 1 .68em;height:1.15em;border:1px solid #ffffff54;background:#181425ad;border-radius:2px;transform:rotate(9deg);box-shadow:0 2px 3px #08091988}
 .count i.filled{background:linear-gradient(var(--hp) 46%,#181425 46% 54%,var(--hp) 54%)}
 #round{display:grid;place-content:center;min-width:4em;color:var(--gold);letter-spacing:.12em;font-size:.85em}
 #round b{font-size:1.85em;color:white;letter-spacing:.03em}
+#round small{font-size:.72em;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:.2em}
 button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;letter-spacing:.04em}
 button:focus-visible{outline:3px solid var(--gold)}
 #help,#audioToggle,#actions button,#guide button,#end button,#combat button{background:#101321ef;border:2px solid #eab563;color:var(--cream);min-height:2.15em;padding:.28em .92em;box-shadow:0 3px #100919;border-radius:5px}
 #help{left:3%}
 #help,#audioToggle{position:absolute;bottom:3.2%;width:2.15em;padding:0;border-radius:50%;font-size:1.12em}
 #actions,#prompt,#guide,#report,#combat{position:absolute;left:50%;transform:translate(-50%);z-index:1}
-#prompt{bottom:25.6%;pointer-events:none;white-space:nowrap;text-shadow:0 2px 4px #000,0 1px 8px #090917}
+#prompt{bottom:29.5%;pointer-events:none;white-space:nowrap;text-shadow:0 2px 4px #000,0 1px 8px #090917}
 #prompt .label{display:flex;align-items:center;justify-content:center;gap:.6em;letter-spacing:.088em;font-size:1.03em;color:var(--gold)}
 .label:before,.label:after{content:'';width:2.9em;height:2px;background:linear-gradient(90deg,transparent,currentColor)}
 .label:after{transform:scaleX(-1)}
@@ -48,9 +49,9 @@ body.reading #banter{display:none}
   #banter:before{bottom:auto;top:98%;right:57%;border-width:.63em .85em 0 0;border-color:#ffebbc transparent transparent}
   body:has(#banter:not([hidden])) #report{top:max(10%,5.3em);left:3%;transform:none;max-width:32%;padding:.3em .45em}
 }
-#actions{display:flex;gap:.75em;bottom:29%}
+#actions{display:flex;gap:.75em;left:20%;bottom:32%}
 #actions button{padding-inline:.65em}
-body:has(#actions:not(:empty)) #prompt{bottom:24%}
+body:has(#actions:not(:empty)) #prompt{bottom:29%}
 body:has(#actions:not(:empty)) #prompt small{display:none}
 #actions button,#combat #punch,#guide .primary,#end button{background:var(--gold);border-color:#ffe39b;color:#1d1420;white-space:nowrap}
 #actions button:hover,#guide button:hover,#combat button:hover,#help:hover,#end button:hover{filter:brightness(1.16)}
@@ -95,20 +96,48 @@ body.reading #hand{pointer-events:none}
   .name small{display:none}
   #help,#audioToggle{bottom:1.6%}
   body.fighting #help{bottom:14%}
-  #prompt{bottom:24%}
-  #actions{font-size:min(4vw,1em)}
-
+  #prompt{bottom:27%}
+  #actions{left:19%;font-size:min(4vw,1em)}
 }
 @media(max-height:540px){
   #guide{top:53%;width:min(85vw,34em);padding:.66em 1em}
   #guide p{font-size:13px;margin:.4em 0}
   #report{top:19%}
 
-  #actions{left:25%;bottom:12%}
+  #actions{left:11%;bottom:26%}
   body.fighting #prompt{bottom:25%}
 }
 
 
+#title{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:center;align-items:center;width:50%;padding:0 2% 0 4%;transition:opacity .4s,transform .55s ease-in}
+#title:before{content:'';position:absolute;inset:0 -60% 0 0;z-index:-1;background:linear-gradient(90deg,#0b0917e0,#0b091799 55%,transparent)}
+#title img{width:min(100%,62vh);filter:drop-shadow(0 .5em .7em #05030dcc);animation:deal .55s cubic-bezier(.2,1.3,.4,1)}
+#title p{margin:.9em 0 1.1em;font-size:1.12em;letter-spacing:.05em;text-shadow:0 2px 4px #000}
+#title button{width:min(100%,12.5em);min-height:2.3em;border-radius:5px;border:2px solid #ffe39b;background:var(--gold);color:#1d1420;box-shadow:0 3px #100919;font-size:1.3em}
+#title #learn{margin-top:.75em;font-size:1em;width:min(100%,16.25em);background:#101321ef;border-color:#eab563;color:var(--cream)}
+#title button:hover{filter:brightness(1.16)}
+#title button:active{transform:translateY(3px)}
+#title.leaving{opacity:0;transform:translateY(-6%);pointer-events:none}
+body.titled header,body.titled #prompt,body.titled #report{display:none}
+@keyframes deal{from{transform:translateY(-30%) rotate(-9deg);opacity:0}}
+@media(max-aspect-ratio:11/10){
+  #title{width:100%;padding:max(3vh,env(safe-area-inset-top)) 6% 5vh;justify-content:start}
+  #title:before{inset:0;background:linear-gradient(#0b0917d9,#0b091766 40%,transparent 55%,transparent 68%,#0b0917d9)}
+  #title img{width:min(76vw,34vh)}
+  #title #learn{width:min(66%,12.5em)}
+  #title p{margin:.7em 0 auto}
+}
+@media(max-aspect-ratio:9/10){#talk{bottom:12%}}
+@media(max-height:540px){#talk{bottom:4%}#talk p{min-height:1.3em}#title p{margin:.4em 0 .6em}#title img{width:min(100%,56vh)}}
+@media(prefers-reduced-motion:reduce){#title img{animation:none}}
+#talk{position:absolute;left:50%;bottom:9%;transform:translate(-50%);z-index:4;width:min(90vw,27em);padding:1.15em 1.2em .85em;text-align:left;cursor:pointer;background:linear-gradient(125deg,#201a2afc,#101222f7);border:1px solid #d69a49;border-radius:7px;box-shadow:0 8px 30px #09051370,inset 0 0 0 4px #191421;--hp:var(--fire)}
+#talk.mine{--hp:var(--mint)}
+#talk strong{position:absolute;top:-.95em;left:.9em;display:flex;align-items:center;gap:.5em;font-weight:normal;letter-spacing:.06em;padding:.3em .7em;background:#101222;border:1px solid #d69a49;border-radius:5px}
+#talk.mine strong{left:auto;right:.9em}
+#talk p{margin:.2em 0 .7em;min-height:2.5em;font-size:1.25em;line-height:1.24;letter-spacing:.02em;animation:quip .2s ease-out;transform-origin:left}
+#talk footer{display:flex;justify-content:space-between}
+#talk button{font-size:.88em;min-height:2.25em}
+#talk .primary{background:var(--gold);color:#1d1420;border:2px solid #ffe39b;border-radius:5px;padding:.28em .92em;box-shadow:0 3px #100919}
 #audioToggle{right:3%;z-index:6;display:grid;place-items:center}
 #audioToggle svg{width:1.18em;height:1.18em}
 #audioToggle[aria-pressed=true] .off,#audioToggle[aria-pressed=false] .on{display:none}

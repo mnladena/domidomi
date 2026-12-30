@@ -347,11 +347,15 @@ ball(vest,brass,0,-.082,.351,.066,.069,.014);
 batch(vest);
 const backs=group(body,0,.177,.55);
 function arrangeBacks(count){
+  // Past seven cards the stack is squeezed, or it would not fit between his fingers.
+  const thin=Math.min(1,7/count);
   backs.children.forEach((o,i)=>{
-    const k=i-(count-1)*.5;
+    const k=(i-(count-1)*.5)*Math.min(1,6/(count-1||1));
     o.visible=i<count;
-    o.position.set(k*.079,-.009*k*k,i*.0105);
-    o.rotation.set(-PI/2+.12,0,-PI/2-k*.19,'ZXY');
+    // Flat in one plane and stacked by their own thickness, so no card cuts another.
+    o.position.set(k*.079,-.009*k*k,(i-(count-1)*.5)*.0098*thin);
+    o.scale.y=.396*thin;
+    o.rotation.set(-PI/2,0,-PI/2-k*.19,'ZXY');
   });
 }
 // One skinned hand is shared by every grip and fist. Joints follow WebXR:
@@ -515,58 +519,78 @@ function faceMap(t){
   }));
   return dominoFaces.get(key);
 }
+// A dark rim under each held card keeps overlapping cards apart.
+const rimMaterial=new T.MeshBasicMaterial({color:0x2a1208,transparent:true,opacity:.42,depthWrite:false});
 function domino(t,hand=false){
   const m=new T.Group();
   const base=mesh(m,tileGeo,hand?new T.MeshBasicMaterial({color:0xe4d0a4}):0xd0b483);
   const front=mesh(m,topGeo,new T.MeshBasicMaterial({map:faceMap(t)}),0,cardThickness/2+.0006,0);
   const back=mesh(m,topGeo,backMaterial,0,-cardThickness/2-.0006,0);
-  front.rotation.x=-PI/2;back.rotation.x=PI/2;m.userData={base,front};return m;
+  front.rotation.x=-PI/2;back.rotation.x=PI/2;
+  if(hand){
+    const rim=mesh(m,topGeo,rimMaterial,0,-cardThickness/2-.0012,0);
+    rim.rotation.x=-PI/2;rim.scale.set(1.025,1.05,1);
+  }
+  m.userData={base,front};return m;
 }
 function freeTile(tile){
   tile.removeFromParent();tile.userData.front.material.dispose();
   if(tile.userData.base.material.isMeshBasicMaterial)tile.userData.base.material.dispose();
 }
-for(let i=0;i<HAND_SIZE;i++){
+// Drawing can fill a hand far beyond the seven cards dealt.
+for(let i=0;i<28-HAND_SIZE;i++){
   const card=domino([0,0]);card.scale.setScalar(.396);card.userData.front.visible=false;backs.add(card);
 }
 arrangeBacks(HAND_SIZE);
-// The unused half of the deck stays face down at the edge of the table.
+// The pile to draw from, face down between Bang Jali's free hand and the lantern.
+const stock=[];
 for(let i=0;i<28-2*HAND_SIZE;i++){
   const card=domino([0,0]);props.add(card);
-  card.position.set(1.665+rand()*.018,.008+i*.011,-.18+rand()*.02);
-  card.rotation.set(PI,-.26+rand()*.073,0);
-  card.scale.setScalar(.44);
-  card.userData.reserve=true;
+  card.position.y=.008+i*.011;
+  card.userData.shift=rand()*.018;
+  card.rotation.x=PI;
+  card.userData.reserve=true;stock.push(card);
 }
 const rack=group(camera);
 const handModels=[];
+const fanTilt=.15,fanY=.835,faceOut=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),PI/2);
 let picked=-1;
 function displayHand(cards,moves,choosing){
   handModels.splice(0).forEach(freeTile);
   cards.forEach((t,i)=>{
     const m=domino(t,true);rack.add(m);handModels.push(m);
     const enabled=moves===null||moves.some(mv=>mv.ti===i);
+    m.userData.ready=moves!==null&&enabled;
     m.userData.front.material.color.set(enabled?0xffffff:0xb5aeb1);
     m.userData.base.material.color.set(choosing===i?0xffcb39:enabled?0xdbaa6d:0x544852);
   });
 }
 function handLayout(i,n){
-  const k=i-(n-1)*.5, w=Math.min(innerWidth*.114,innerHeight*.094);
-  return {x:innerWidth*.5+k*w*.952,y:innerHeight*.848+k*k*w*.039,w,k};
+  const w=Math.min(innerWidth*.125,innerHeight*.103),order=i-(n-1)*.5;
+  // As held in one hand: cards overlap by about a third, spread at the top and
+  // close up towards the palm. The left and middle pips of each stay readable.
+  const step=Math.min(w*.64,(innerWidth*(camera.aspect<1?.94:.62)-w*1.4)/(n-1||1));
+  // A long fan turns less per card, so its outer cards do not sink off the screen.
+  const turn=Math.min(.15,1.8*w/(step*(n-1||1))/(n-1||1)*2),a=order*turn;
+  return {x:innerWidth*.5+step/turn*Math.sin(a),y:innerHeight*fanY+step/turn*(1-Math.cos(a)),w,a,order};
 }
 function animateHand(dt,time,sel){
   const span=2*Math.tan(camera.fov*PI/360);
   handModels.forEach((m,i)=>{
     const removed=drag?.moved&&i!==drag.ti;
     const n=handModels.length;
-    const {x,y,w,k}=removed?handLayout(i-(i>drag.ti?1:0),n-1):handLayout(i,n);
-    const up=sel===i||picked===i?1:0;
+    const joined=motion?.draw&&motion.mine&&i<n-1;
+    const {x,y,w,a,order}=removed?handLayout(i-(i>drag.ti?1:0),n-1):handLayout(i,n);
+    const up=sel===i||picked===i?1:m.userData.ready?.4:0;
     m.userData.lift=mix(m.userData.lift||0,up,1-Math.exp(-18*dt));
-    const z=.72+.0048*k,s=span*z/innerHeight;
-    const closed=removed?smooth((time-drag.began)/.16):1;
-    const origin=removed?handLayout(i,n):{x,y,k};
-    m.position.set((mix(origin.x,x,closed)-innerWidth/2)*s,(innerHeight/2-mix(origin.y,y,closed)+w*.27*m.userData.lift)*s+.002*Math.sin(time*2+k*.25),-z);
-    m.rotation.set(PI/2-.17,0,-PI/2-mix(origin.k,k,closed)*.102,'ZXY');
+    const closed=removed?smooth((time-drag.began)/.16):joined?smooth(motion.age/motion.hold):1;
+    const origin=removed?handLayout(i,n):joined?handLayout(i,n-1):{x,y,a};
+    // All cards share one tilted plane and stack along it, the right one on top.
+    const top=innerHeight/2-mix(origin.y,y,closed)+w*.27*m.userData.lift;
+    const near=span*.72/innerHeight,z=.72+(top+innerHeight*(fanY-.5))*near*Math.tan(fanTilt)-order*w*2*near*cardThickness*1.2;
+    const s=span*z/innerHeight;
+    m.position.set((mix(origin.x,x,closed)-innerWidth/2)*s,top*s+.002*Math.sin(time*2),-z);
+    m.quaternion.setFromEuler(new T.Euler(-fanTilt,0,-PI/2-mix(origin.a,a,closed))).multiply(faceOut);
     m.scale.setScalar(w*2*s);
   });
   const {y}=handLayout(0,1),s=span*.72/innerHeight;
@@ -581,8 +605,16 @@ function framePost(){
   bulb.position.x=mix(1.45,.84,portrait);
   bulb.scale.setScalar(1-.24*portrait);
   if(tossTime>=0)return;
-  lantern.position.x=mix(-1.69,-.93,portrait);
+  lantern.position.x=mix(-1.96,-.95,portrait);
   coffee.position.x=mix(1.61,.94,portrait);
+  for(const card of stock){
+    const {shift}=card.userData;
+    // A narrow screen only has room for the pile lengthwise.
+    card.position.x=mix(-1.56,-.78,portrait)+shift;
+    card.position.z=mix(-.42,-.15,portrait)+shift;
+    card.rotation.y=mix(.2,PI/2,portrait)+shift*4;
+    card.scale.setScalar(mix(.44,.32,portrait));
+  }
   for(const prop of [lantern,coffee])prop.scale.setScalar(1-.39*portrait);
 }
 function resize(){

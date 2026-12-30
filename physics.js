@@ -11,6 +11,8 @@ ground.quaternion.setFromEuler(-PI/2,0,0);physics.addBody(ground);
 const pile3D=[];
 let tossTime=-1, physicsDebt=0, looseProps=[];
 let motion=null;
+// Where and when a card last slammed down; the others jump with the table.
+let slam={at:-9,x:0,z:0};
 function clearTable(){
   motion=null;
   pile3D.splice(0).forEach(o=>{
@@ -110,24 +112,50 @@ function takeCard(t,left,source,mine,swipe,reversed){
   const q=source.getWorldQuaternion(new T.Quaternion());
   if(reversed)q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),PI));
   const hold=swipe?.32:mine?.68:.78;
-  motion={o,mine,swipe,start,q,initial:source.scale.x,hold,age:0};
+  motion={o,mine,swipe,start,q,initial:source.scale.x,hold,back:.5,age:0};
   carry(0);
   return hold;
 }
+// Bring the top card of the pile into a hand. Bang Jali tucks it in on the side
+// of his free hand; the order of his face-down cards never shows.
+function takeStock(mine){
+  const m=mine?handModels.at(-1):backs.children[0],top=stock[s.reserve.length];
+  const {pos:start,quat:q}=cardInWorld(top);
+  const slot={pos:m.position.clone(),quat:m.quaternion.clone(),size:m.scale.x};
+  motion={o:{m,held:true},draw:true,mine,start,q,slot,initial:top.scale.x,hold:mine?.46:.56,back:.34,age:0};
+  return motion.hold+motion.back;
+}
+// Runs after the fans are laid out, because the card heads for its place in one.
+function poseDraw(){
+  if(!motion?.draw||!motion.o.m.parent)return;
+  const {o:{m},mine,start,q,slot,initial,hold,age}=motion;
+  if(!mine){m.position.copy(slot.pos);m.quaternion.copy(slot.quat);m.scale.setScalar(slot.size)}
+  const {pos,quat,size}=cardInWorld(m),t=smooth((age-pluck(motion))/(hold-pluck(motion)));
+  pos.lerpVectors(start,pos,t).y+=Math.sin(PI*t)*.12;
+  quat.copy(q.clone().slerp(quat,t));
+  motion.release=pos;motion.releaseQ=quat;
+  m.position.copy(m.parent.worldToLocal(pos.clone()));
+  m.quaternion.copy(m.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(quat));
+  m.scale.setScalar(mix(initial,size,t));
+}
 // Time for the free hand to reach the fan before the card leaves it.
-function pluck(move){return move.swipe?0:move.mine?.24:.34}
+function pluck(move){return move.swipe?0:move.draw?.2:move.mine?.24:.34}
 function carry(dt){
   const move=motion;move.age+=dt;
   const {o,start,q,hold,age,mine,swipe}=move;
   if(!o.held){
-    if(age>hold+.38)motion=null;
+    if(age>hold+move.back)motion=null;
+    return;
+  }
+  if(move.draw){
+    o.held=age<hold;
     return;
   }
   const t=smooth((age-pluck(move))/(hold-pluck(move)));
   const side=mine?1:-1;
   const vx=swipe?swipe.vx*.54:0;
   const vz=-side*.56+(swipe?swipe.vy*.43:0);
-  const release=new T.Vector3(o.x-vx*.17,o.restY+.17,o.z-vz*.17);
+  const release=new T.Vector3(o.x-vx*.14,o.restY+.23,o.z-vz*.14);
   const tilt=new T.Quaternion().setFromEuler(new T.Euler(side*.054,o.yaw-vx*.1,.024,'YXZ'));
   const m=o.m;
   m.position.lerpVectors(start,release,t);
@@ -138,16 +166,22 @@ function carry(dt){
   o.held=false;
   const b=o.b;
   b.position.copy(release);b.quaternion.copy(tilt);
-  b.velocity.set(vx,-1.1,vz);b.angularVelocity.set(-side*.38,vx*.63,-.13);
+  b.velocity.set(vx,-3.1,vz);b.angularVelocity.set(-side*.38,vx*.63,-.13);
   physics.addBody(b);
   move.release=release;
   move.releaseQ=tilt;
   b.addEventListener('collide',({body,contact})=>{
-    if(o.contact||tossTime>=0)return;
-    o.contact=true;
+    if(tossTime>=0)return;
+    if(o.contact){
+      // Coming down again after the hop.
+      if(!o.settled&&o.age>.14){o.settled=true;sfx.play('tap',.2,1.5+rand()*.2,b.position.x*.28)}
+      return;
+    }
+    o.contact=o.hop=true;
+    slam={at:now,x:b.position.x,z:b.position.z};
     const strength=clamp(Math.abs(contact.getImpactVelocityAlongNormal())/2,.3,1);
     sfx.drop(b.position.x,strength,o.deep||body!==slab);
-    shake=.008*strength;
+    shake=.015*strength;
   });
 }
 function overturn(){
@@ -159,7 +193,7 @@ function overturn(){
     b.angularVelocity.set(4+Math.random()*13,Math.random()*10-5,Math.random()*12-6);
   });
   for(const m of props.children){
-    if(!m.isGroup)continue;
+    if(!m.isGroup||!m.visible)continue;
     const r=m.userData.reserve?.012:.18;
     if(!m.userData.reserve)m.children[0].visible=false;
     const b=new C.Body({mass:r*2,shape:new C.Box(m.userData.reserve?new C.Vec3(.22,.006,.11):new C.Vec3(r,r,r))});
@@ -185,7 +219,14 @@ function stepTable(dt){
   if(tossTime<0)for(const o of pile3D){
     if(o.held)continue;
     o.age+=dt;
-    if(o.age<.24)continue;
+    if(o.hop){
+      // Spring back off the wood with a slight twist. The slam can carry the card
+      // under the edge of its neighbour within one step, so lift it clear first.
+      o.hop=false;
+      o.b.position.y=Math.max(o.b.position.y,o.restY+.004);
+      o.b.velocity.y=.98;o.b.angularVelocity.set((rand()-.5)*3,(rand()-.5)*2,(rand()-.5)*4);
+    }
+    if(o.age<.27)continue;
     const b=o.b,dx=o.x-b.position.x,dz=o.z-b.position.z;
     const corrective=(dist,v)=>clamp(290*dist-30*v,-38,38)*dt;
     b.velocity.x+=corrective(dx,b.velocity.x);
@@ -194,7 +235,7 @@ function stepTable(dt){
     b.angularVelocity.scale(.82,b.angularVelocity);
     // Once landed, the card supports the next throw. Keep its height and
     // angle relative to the piece underneath, including after a resize.
-    if(o.age>.36){
+    if(o.age>.42){
       if(b.type!==C.Body.KINEMATIC){
         b.type=C.Body.KINEMATIC;b.updateMassProperties();
       }
@@ -215,6 +256,10 @@ function tickPhysics(dt){
   table.position.set(0,.095,0).applyQuaternion(table.quaternion).add(slab.position);
   for(const o of pile3D){
     if(!o.held){o.m.position.copy(o.b.position);o.m.quaternion.copy(o.b.quaternion)}
+    if(o.b.type===C.Body.KINEMATIC&&tossTime<0){
+      const far=Math.hypot(o.x-slam.x,o.z-slam.z);
+      o.m.position.y+=.034*Math.sin(PI*clamp((now-slam.at-far*.03)/.15))/(1+2.5*far);
+    }
     o.sh.position.set(o.m.position.x+.014,1.052,o.m.position.z+.021);
     o.sh.scale.set(o.size*(o.vertical?.85:1.42),o.size*(o.vertical?1.42:.85),1);
     o.sh.material.opacity=clamp(1.2-(o.m.position.y-1.05));

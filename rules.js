@@ -1,5 +1,5 @@
 'use strict';
-// Gaple for two. Seven cards each, the other fourteen stay face down and unused.
+// Gaple for two. Seven cards each, the other fourteen form the pile to draw from.
 const NAMES = ['KAMU', 'BANG JALI'];
 const JALI = 1;
 const HAND_SIZE = 7;
@@ -23,7 +23,7 @@ function nextRound(s) {
     const j = Math.floor(s.rng()*(i+1));
     [deck[i],deck[j]] = [deck[j],deck[i]];
   }
-  // lacks: numbers a seat has shown it does not hold, by passing on them.
+  // lacks: numbers a seat has shown it does not hold, by drawing or passing on them.
   for (const p of s.p) Object.assign(p,{hand:deck.splice(0,HAND_SIZE),lacks:new Set(),left:0});
   s.reserve = deck;
   s.round++;
@@ -76,8 +76,19 @@ function play(s, {ti,end}) {
   return true;
 }
 
+// A stuck player draws one card at a time until one fits or the pile runs out.
+function draw(s) {
+  if (s.phase!=='play' || !s.reserve.length || legalMoves(s).length) return false;
+  const p = s.p[s.turn];
+  // The new card is unknown, so only what the current ends prove still holds.
+  p.lacks = new Set(s.ends);
+  p.hand.push(s.reserve.pop());
+  s.message = NAMES[s.turn]+' AMBIL KARTU';
+  return true;
+}
+
 function pass(s) {
-  if (s.phase!=='play' || legalMoves(s).length) return false;
+  if (s.phase!=='play' || s.reserve.length || legalMoves(s).length) return false;
   s.message = NAMES[s.turn]+' PAS';
   s.ends.forEach(v=>s.p[s.turn].lacks.add(v));
   if (++s.passes===s.p.length) {
@@ -125,4 +136,4 @@ function aiMove(s) {
   return legalMoves(s).sort((a,b)=>value(b)-value(a))[0];
 }
 
-if (typeof module!=='undefined') module.exports = {newGame,nextRound,legalMoves,play,pass,aiMove,pips,HAND_SIZE,LIMIT,NAMES};
+if (typeof module!=='undefined') module.exports = {newGame,nextRound,legalMoves,play,draw,pass,aiMove,pips,HAND_SIZE,LIMIT,NAMES};

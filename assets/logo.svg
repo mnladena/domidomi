@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 600" role="img" aria-label="Domidomi">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="#f4e5bf"/>
+    </linearGradient>
+    <!-- One gaple card: DO on the left half, MI on the right. -->
+    <g id="card">
+      <rect x="-262" y="-124" width="540" height="270" rx="26" fill="#1a0d12" opacity=".5"/>
+      <rect x="-270" y="-126" width="540" height="270" rx="26" fill="#c99b52"/>
+      <rect x="-270" y="-135" width="540" height="270" rx="26" fill="url(#paper)"/>
+      <rect x="-5" y="-112" width="10" height="224" rx="5" fill="#211c1a"/>
+      <g fill="none" stroke="#211c1a" stroke-width="37" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M-232-66V66h10a64 66 0 0 0 0-132z"/>
+        <path d="M52 66V-66l46 74 46-74V66"/>
+        <path d="M221-2V66"/>
+      </g>
+      <path fill="#d51d22" fill-rule="evenodd" d="M-76-56a56 56 0 1 0 .1 0zm0 36a20 20 0 1 1-.1 0z"/>
+      <circle cx="221" cy="-66" r="27" fill="#d51d22"/>
+    </g>
+  </defs>
+  <use xlink:href="#card" transform="translate(340 436) rotate(5)"/>
+  <use xlink:href="#card" transform="translate(302 166) rotate(-6)"/>
+</svg>
