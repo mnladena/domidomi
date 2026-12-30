@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Gaple • Pos Ronda</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<canvas id="c" aria-label="Meja gaple tiga dimensi"></canvas>
+<div id="shade"></div><div id="flash"></div>
+<header>
+  <div class="stat" id="player"></div>
+  <div id="round"></div>
+  <div class="stat" id="enemy"></div>
+</header>
+<div id="report"></div>
+<div id="prompt"></div>
+<div id="actions"></div>
+<div id="hand"></div>
+<div id="targets"></div>
+<div id="combat" hidden>
+  <button id="left">‹<small>ELAK</small></button><button id="block">TANGKIS<small>SPASI</small></button>
+  <button id="punch">PUKUL<small>KLIK / J</small></button><button id="right">›<small>ELAK</small></button>
+</div>
+<button id="help" aria-label="Cara main">?</button>
+<button id="audioToggle" aria-label="Suara" aria-keyshortcuts="M">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2z"/>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
+      <path class="off" d="m16 9 6 6m0-6-6 6"/>
+    </g>
+  </svg>
+</button>
+<div id="guide" hidden></div>
+<div id="end" hidden></div>
+<script src="vendor/engine.js"></script>
+<script src="assets/sounds.js"></script>
+<script src="sound.js"></script>
+<script src="rules.js"></script>
+<script src="scene.js"></script>
+<script src="physics.js"></script>
+<script src="drag.js"></script>
+<script src="hands.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
