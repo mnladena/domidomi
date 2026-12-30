@@ -350,37 +350,111 @@ function arrangeBacks(count){
   backs.children.forEach((o,i)=>{
     const k=i-(count-1)*.5;
     o.visible=i<count;
-    o.position.set(k*.102,-.008*k*k,i*.014);
-    o.rotation.set(-PI/2+.12,0,-PI/2-k*.154,'ZXY');
+    o.position.set(k*.079,-.009*k*k,i*.0105);
+    o.rotation.set(-PI/2+.12,0,-PI/2-k*.19,'ZXY');
   });
 }
-function fist(parent,d,own){
-  const hand=group(parent),skin=own?0xbb633a:skinTone,band=own?0xf2cc91:0x8f241b;
-  ball(hand,skin,0,0,0,.182,.169,.163);
-  for(let j=0;j<4;j++){
-    const x=d*(j-1.5)*.09,y=.041-.016*Math.abs(j-1);
-    box(hand,skin,x,y,.062,.093,.223-.018*Math.abs(j-1),.189,.034);
-    if(own)box(hand,band,x,y-.044,.068,.094,.08,.192,.024);
+// One skinned hand is shared by every grip and fist. Joints follow WebXR:
+// -Z runs to the fingertip, +Y is the back of the hand, +X points to the little finger.
+const handBind=[];
+const handGeo=(()=>{
+  const read=(key,Type)=>new Type(Uint8Array.from(atob(handAsset[key]),c=>c.charCodeAt(0)).buffer);
+  const m=read('bones',Float32Array);
+  for(let i=0;i<25;i++)handBind.push(new T.Matrix4().fromArray(m,i*16));
+  const pos=Array.from(read('position',Int16Array),v=>v*1e-5),index=Array.from(read('index',Uint16Array));
+  const joint=Array.from(read('joint',Uint8Array)),weight=Array.from(read('weight',Uint8Array),v=>v/255);
+  const color=pos.map(()=>1);
+  // Nails move with the last joint of each digit.
+  for(const [bone,w,l,y,z] of [[4,.0063,.0083,.0057,.001],[9,.0048,.0066,.0055,.001],[14,.005,.0068,.0056,.001],[19,.0047,.0064,.0054,.001],[24,.004,.0054,.0047,.001]]){
+    const nail=new T.SphereGeometry(1,9,6),start=pos.length/3;
+    nail.scale(w,.0021,l).translate(0,y,z).applyMatrix4(handBind[bone].clone().invert());
+    pos.push(...nail.attributes.position.array);
+    for(const i of nail.index.array)index.push(i+start);
+    for(let i=0;i<nail.attributes.position.count;i++){
+      joint.push(bone,0,0,0);weight.push(1,0,0,0);color.push(1.28,1.5,1.7);
+    }
   }
-  ball(hand,skin,-.149*d,-.035,.115,.082,.116,.081).rotation.z=-d*.57;
-  cyl(hand,band,0,-.141,0,.162,.131,.104);
-  cyl(hand,own?0xa1261d:brass,0,-.183,0,.146,.142,.027);
-  batch(hand);return hand;
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(color,3));
+  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(joint,4));
+  g.setAttribute('skinWeight',new T.Float32BufferAttribute(weight,4));
+  g.setIndex(index);g.computeVertexNormals();return g;
+})();
+// Thumb: base x, y, z, middle bend, tip bend. Fingers: three bends, then spread.
+const fistPose=[[.6,.5,.3,.8,.9],[1.35,1.85,1.25,0],[1.4,1.85,1.25,0],[1.4,1.85,1.25,0],[1.4,1.8,1.25,0]];
+// Smooth skin, so wrists and forearms blend into the hand.
+function softSkin(c){return new T.MeshLambertMaterial({color:c})}
+function makeHand(parent,skin,pose){
+  const root=group(parent),bones=handBind.map(()=>new T.Bone());
+  bones.forEach((bone,i)=>{
+    const up=i?(i===1||i%5===0?0:i-1):-1;
+    const local=handBind[i].clone().invert();
+    if(up>=0){local.premultiply(handBind[up]);bones[up].add(bone)}else root.add(bone);
+    local.decompose(bone.position,bone.quaternion,bone.scale);
+    bone.userData.rest=bone.quaternion.clone();
+  });
+  const m=new T.SkinnedMesh(handGeo,new T.MeshLambertMaterial({color:skin,vertexColors:true}));
+  m.frustumCulled=false;root.add(m);m.bind(new T.Skeleton(bones,handBind),new T.Matrix4());
+  ball(bones[0],softSkin(skin),0,0,.019,.0275,.0215,.024);
+  const hand={root,bones,mesh:m};setHandPose(hand,pose);return hand;
+}
+const jointTurn=new T.Quaternion(),jointAngles=new T.Euler();
+function bend(bone,x,y=0,z=0){
+  bone.quaternion.copy(bone.userData.rest).multiply(jointTurn.setFromEuler(jointAngles.set(-x,y,z)));
+}
+function setHandPose({bones},pose,to=pose,k=0){
+  pose.forEach((a,i)=>{
+    const v=a.map((x,j)=>mix(x,to[i][j],k));
+    if(!i){bend(bones[1],v[0],v[1],v[2]);bend(bones[2],v[3]);bend(bones[3],v[4])}
+    else{bend(bones[i*5+1],v[0],v[3]);bend(bones[i*5+2],v[1]);bend(bones[i*5+3],v[2])}
+  });
+}
+// Knuckles at +Y, wrist at -Y, palm at +Z. The player's fists are preset for the
+// camera, while Bang Jali's follow his forearms through aimFist.
+function fist(parent,d,own){
+  const hand=group(parent),turn=group(hand),h=makeHand(turn,own?0xc77a4f:skinTone,fistPose);
+  const size=own?2.75:4,face=own?-1:1;
+  h.root.rotation.set(PI,face*PI/2,0,'YXZ');
+  h.root.position.set(-.01*face*size,.02*size,-.033*face*size);h.root.scale.setScalar(size);
+  turn.scale.x=own?d:-d;if(own)turn.rotation.set(-.22,d*.6,0);
+  hand.userData.wrist=h.bones[0];
+  return hand;
 }
 for(const d of [-1,1]){
   const hand=fist(body,d,false);
-  const upper=cyl(body,shirt,0,0,0,.165,.177,1),lower=cyl(body,skinTone,0,0,0,.114,.148,1);
-  arms.push({hand,upper,lower,d});
+  const upper=cyl(body,shirt,0,0,0,.165,.177,1),lower=cyl(body,softSkin(skinTone),0,0,0,.094,.14,1,20);
+  const elbow=ball(body,softSkin(skinTone),0,0,0,.143);
+  arms.push({hand,upper,lower,elbow,d});
 }
 function linkLimb(limb,a,b){
   limb.position.copy(a).lerp(b,.5);limb.scale.y=a.distanceTo(b);
   limb.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());
 }
+// Bend the arm at b and end the forearm at the wrist bone. All in torso space.
+function linkArm(arm,shoulder,b,wristPoint){
+  linkLimb(arm.upper,shoulder,b);linkLimb(arm.lower,b,wristPoint);arm.elbow.position.copy(b);
+}
+// Point the knuckles along the forearm, turned partly towards the player,
+// with the back of the hand up and out.
+function aimFist({hand,d},b,c,forward){
+  const y=c.clone().sub(b).normalize().lerp(new T.Vector3(0,0,1),forward).normalize();
+  const z=new T.Vector3(-d*.75,-.65,0).projectOnPlane(y).normalize();
+  hand.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(y,z),y,z));
+  hand.position.copy(c);hand.updateMatrixWorld(true);
+  return body.worldToLocal(hand.userData.wrist.localToWorld(new T.Vector3(0,0,.02)));
+}
 const gloves=[-1,1].map(d=>{
-  const g=group(camera), palm=fist(g,d,true);palm.rotation.x=-.35;
-  rod(g,0x9c492e,[0,-.1,0],[d*.23,-.56,.31],.128,.177);
-  for(let j=0;j<4;j++)rod(g,j===3?0xb02721:0xe9c78e,[d*.031*j,-.137-.063*j,.04*j],[d*.031*(j+1),-.207-.063*j,.047*(j+1)],.147,.153);
-  batch(g);return g;
+  const g=group(camera),palm=fist(g,d,true),sleeve=group(g);
+  g.updateWorldMatrix(true,true);
+  const from=g.worldToLocal(palm.userData.wrist.localToWorld(new T.Vector3(0,0,.018)));
+  const to=from.clone().add(new T.Vector3(d*.2,-.62,.16));
+  const at=k=>from.clone().lerp(to,k).toArray();
+  rod(sleeve,0xc77a4f,at(0),at(1),.074,.15,14);
+  // Cloth wrap around the wrist, then the shirt cuff.
+  for(let j=0;j<3;j++)rod(sleeve,j===2?0xb02721:0xe9c78e,at(.05+j*.075),at(.11+j*.075),.086+j*.006,.09+j*.006,14);
+  rod(sleeve,0x9c492e,at(.42),at(1),.127,.185,14);
+  batch(sleeve);return g;
 });
 
 // Thin, two-sided printed card stock. Top face is local +Y, long edge is X.
@@ -453,7 +527,7 @@ function freeTile(tile){
   if(tile.userData.base.material.isMeshBasicMaterial)tile.userData.base.material.dispose();
 }
 for(let i=0;i<HAND_SIZE;i++){
-  const card=domino([0,0]);card.scale.setScalar(.396);backs.add(card);
+  const card=domino([0,0]);card.scale.setScalar(.396);card.userData.front.visible=false;backs.add(card);
 }
 arrangeBacks(HAND_SIZE);
 // The unused half of the deck stays face down at the edge of the table.
@@ -488,13 +562,15 @@ function animateHand(dt,time,sel){
     const {x,y,w,k}=removed?handLayout(i-(i>drag.ti?1:0),n-1):handLayout(i,n);
     const up=sel===i||picked===i?1:0;
     m.userData.lift=mix(m.userData.lift||0,up,1-Math.exp(-18*dt));
-    const z=.72-.009*k,s=span*z/innerHeight;
+    const z=.72+.0048*k,s=span*z/innerHeight;
     const closed=removed?smooth((time-drag.began)/.16):1;
     const origin=removed?handLayout(i,n):{x,y,k};
     m.position.set((mix(origin.x,x,closed)-innerWidth/2)*s,(innerHeight/2-mix(origin.y,y,closed)+w*.27*m.userData.lift)*s+.002*Math.sin(time*2+k*.25),-z);
     m.rotation.set(PI/2-.17,0,-PI/2-mix(origin.k,k,closed)*.102,'ZXY');
     m.scale.setScalar(w*2*s);
   });
+  const {y}=handLayout(0,1),s=span*.72/innerHeight;
+  rack.userData.center=new T.Vector3(0,(innerHeight/2-y)*s,-.72);
 }
 function framePost(){
   const portrait=clamp((.94-camera.aspect)*2.18);

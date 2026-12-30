@@ -1,14 +1,17 @@
 'use strict';
-// Two-player block dominoes. Side 0 is the player, side 1 is the computer.
+// Gaple for two. Seven cards each, the other fourteen stay face down and unused.
 const NAMES = ['KAMU', 'BANG JALI'];
+const JALI = 1;
 const HAND_SIZE = 7;
+// Leftover pips add up over the rounds. The match ends once someone gets here.
+const LIMIT = 30;
 
 function pips(hand) {
   return hand.reduce((sum, [a,b]) => sum+a+b, 0);
 }
 
 function newGame(rng = Math.random) {
-  const s = { rng, round:0, p:[{},{}] };
+  const s = { rng, round:0, winner:null, champion:null, p:NAMES.map(()=>({total:0})) };
   nextRound(s);
   return s;
 }
@@ -20,19 +23,27 @@ function nextRound(s) {
     const j = Math.floor(s.rng()*(i+1));
     [deck[i],deck[j]] = [deck[j],deck[i]];
   }
-  for (const p of s.p) p.hand = deck.splice(0,HAND_SIZE);
+  // lacks: numbers a seat has shown it does not hold, by passing on them.
+  for (const p of s.p) Object.assign(p,{hand:deck.splice(0,HAND_SIZE),lacks:new Set(),left:0});
   s.reserve = deck;
-  // House rule for two seats. Open with the highest double actually dealt.
-  const rank=([a,b])=>a===b ? 100+a : (a+b)*7+b;
-  s.opener=s.p.flatMap(p=>p.hand).sort((a,b)=>rank(b)-rank(a))[0];
-  s.turn=s.p[1].hand.includes(s.opener)?1:0;
   s.round++;
+  // The last winner opens a new round with any double. In the first round, or when
+  // the winner has none, the highest double dealt opens, else the heaviest card.
+  const isDouble = ([a,b]) => a===b;
+  if (s.winner!==null && s.p[s.winner].hand.some(isDouble)) {
+    s.turn = s.winner;
+    s.opener = null;
+  } else {
+    const rank = t => (isDouble(t)?1000:0)+pips([t])*10+Math.min(...t);
+    s.opener = s.p.flatMap(p=>p.hand).sort((a,b)=>rank(b)-rank(a))[0];
+    s.turn = s.p.findIndex(p=>p.hand.includes(s.opener));
+  }
   s.chain = [];
   s.ends = null;
   s.passes = 0;
   s.phase = 'play';
   s.winner = null;
-  s.message = NAMES[s.turn]+' MAIN DULU';
+  s.message = NAMES[s.turn]+' BUKA';
 }
 
 function legalMoves(s, side=s.turn) {
@@ -40,7 +51,7 @@ function legalMoves(s, side=s.turn) {
   if (s.phase!=='play') return moves;
   s.p[side].hand.forEach((tile,ti) => {
     if (!s.ends) {
-      if(tile===s.opener)moves.push({ti,end:0});
+      if (s.opener ? tile===s.opener : tile[0]===tile[1]) moves.push({ti,end:0});
     }
     else s.ends.forEach((value,end) => {
       if (tile.includes(value)) moves.push({ti,end});
@@ -60,35 +71,58 @@ function play(s, {ti,end}) {
   s.ends = [s.chain[0][0],s.chain.at(-1)[1]];
   s.passes = 0;
   s.message = NAMES[s.turn]+'  ['+tile.join(' | ')+']';
-  if (hand.length===0) {
-    s.winner = s.turn;
-    s.phase = 'over';
-    s.message = 'KARTU '+NAMES[s.turn]+' HABIS';
-  } else s.turn = 1-s.turn;
+  if (hand.length===0) finishRound(s, s.turn, 'KARTU '+NAMES[s.turn]+' HABIS');
+  else s.turn = 1-s.turn;
   return true;
 }
 
 function pass(s) {
   if (s.phase!=='play' || legalMoves(s).length) return false;
   s.message = NAMES[s.turn]+' PAS';
-  if (++s.passes===2) {
-    const [a,b] = s.p.map(p=>pips(p.hand));
-    s.message = 'GAPLE  ·  '+a+' − '+b+' TITIK';
-    if (a===b) {
-      s.phase = 'draw';
-      s.message += '  ·  SERI';
-    } else {
-      s.phase = 'over';
-      s.winner = a<b ? 0 : 1;
-    }
+  s.ends.forEach(v=>s.p[s.turn].lacks.add(v));
+  if (++s.passes===s.p.length) {
+    // Blocked: fewest pips, then the lowest single card, then its lowest side.
+    // No two cards share both values, so there is always one winner.
+    const rank = ({hand}) => {
+      const low = hand.map(([a,b])=>(a+b)*10+Math.min(a,b)).sort((a,b)=>a-b)[0];
+      return pips(hand)*1000+low;
+    };
+    const ranks = s.p.map(rank);
+    finishRound(s, ranks.indexOf(Math.min(...ranks)), 'GAPLE! SEMUA MENTOK');
   } else s.turn = 1-s.turn;
   return true;
 }
 
-// Shed high totals first to reduce the risk of a blocked hand.
-function aiMove(s) {
-  const hand = s.p[s.turn].hand;
-  return legalMoves(s).sort((a,b)=>pips([hand[b.ti]])-pips([hand[a.ti]]))[0];
+function finishRound(s, winner, message) {
+  s.phase = 'over';
+  s.winner = winner;
+  s.message = message;
+  for (const p of s.p) p.total += p.left = pips(p.hand);
+  if (s.p.some(p=>p.total>=LIMIT)) {
+    const best = Math.min(...s.p.map(p=>p.total));
+    s.champion = s.p[winner].total===best ? winner : s.p.findIndex(p=>p.total===best);
+  }
 }
 
-if (typeof module!=='undefined') module.exports = {newGame,nextRound,legalMoves,play,pass,aiMove,pips,HAND_SIZE};
+// Get rid of heavy cards and doubles, keep ends that can be answered later,
+// and leave the opponent numbers they have already passed on.
+function aiMove(s) {
+  const {hand} = s.p[s.turn];
+  const value = ({ti,end}) => {
+    const tile = hand[ti], rest = hand.filter((_,i)=>i!==ti);
+    let open = tile;
+    if (s.ends) {
+      const other = tile[0]===s.ends[end] ? tile[1] : tile[0];
+      open = [other, s.ends[1-end]];
+    }
+    let score = tile[0]+tile[1]+(tile[0]===tile[1]?5:0);
+    for (const v of new Set(open)) {
+      score += 2*rest.filter(t=>t.includes(v)).length;
+      if (s.p[1-s.turn].lacks.has(v)) score += 4;
+    }
+    return score;
+  };
+  return legalMoves(s).sort((a,b)=>value(b)-value(a))[0];
+}
+
+if (typeof module!=='undefined') module.exports = {newGame,nextRound,legalMoves,play,pass,aiMove,pips,HAND_SIZE,LIMIT,NAMES};

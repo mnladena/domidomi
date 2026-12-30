@@ -39,6 +39,15 @@ button:focus-visible{outline:3px solid var(--gold)}
 #prompt small{display:block;font-size:.87em;margin-top:.24em;letter-spacing:.035em}
 #report{top:13.5%;pointer-events:none;color:#fff2ce;background:#150e1fd9;border-radius:4px;padding:.3em .8em;white-space:nowrap;font-size:.86em;max-width:96%;white-space:normal}
 #report:empty,#prompt:empty{display:none}
+#banter{position:absolute;top:25%;left:calc(50% + 15vh);width:max-content;max-width:min(15em,47vw - 15vh);padding:.57em .86em;color:#261726;background:#ffebbc;border-radius:.6em;box-shadow:0 4px #170e1b;pointer-events:none;line-height:1.18;text-wrap:balance;animation:quip .2s ease-out;transform-origin:bottom left}
+#banter:before{content:'';position:absolute;right:99%;bottom:19%;border:solid transparent;border-width:.7em 1em 0 0;border-right-color:#ffebbc}
+body.fighting #banter{top:22%;left:calc(50% + 24vh);max-width:min(12em,47vw - 24vh)}
+body.reading #banter{display:none}
+@media(max-aspect-ratio:11/10){
+  #banter,body.fighting #banter{top:max(9.5%,4.65em);left:auto;right:3%;max-width:60%;font-size:.96em;padding:.44em .66em;transform-origin:bottom center}
+  #banter:before{bottom:auto;top:98%;right:57%;border-width:.63em .85em 0 0;border-color:#ffebbc transparent transparent}
+  body:has(#banter:not([hidden])) #report{top:max(10%,5.3em);left:3%;transform:none;max-width:32%;padding:.3em .45em}
+}
 #actions{display:flex;gap:.75em;bottom:29%}
 #actions button{padding-inline:.65em}
 body:has(#actions:not(:empty)) #prompt{bottom:24%}
@@ -95,7 +104,7 @@ body.reading #hand{pointer-events:none}
   #guide p{font-size:13px;margin:.4em 0}
   #report{top:19%}
 
-  #actions{bottom:31%}
+  #actions{left:25%;bottom:12%}
   body.fighting #prompt{bottom:25%}
 }
 
@@ -117,3 +126,13 @@ blockquote:before{content:'';position:absolute;left:42%;bottom:98%;border:solid 
   #end.mocking h1{font-size:8vh}
   blockquote{font-size:1em}
 }
+.scores{display:grid;grid-template-columns:repeat(2,1fr);gap:.4em;margin:.1em 0 .7em;width:min(80vw,17em)}
+.scores div{display:grid;gap:.18em;padding:.45em .2em;background:#1c1628e0;border:1px solid #ffffff24;border-radius:5px}
+.scores b{font-weight:normal;font-size:.76em}
+.scores span{font:500 .74em 'Segoe UI',sans-serif;opacity:.85}
+.scores strong{font-weight:normal;font-size:1.5em}
+.scores strong:before{display:none}
+.scores .best{border-color:var(--gold);color:var(--gold)}
+#end.mocking:has(.scores) h1{font-size:clamp(28px,5.6vmin,64px)}
+#end.mocking:has(.scores) p{margin-bottom:.8em}
+#end.mocking:has(.scores) blockquote{margin-bottom:.8em}

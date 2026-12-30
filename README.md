@@ -1,6 +1,6 @@
 # Gaple • Pos Ronda
 
-Main gaple berdua melawan Bang Jali di pos ronda. Kalau kamu menang, siap-siap mengelak. Bang Jali bisa membalik meja dan menantangmu duel tinju.
+Main gaple berdua melawan Bang Jali di pos ronda. Kalau kamu jadi juara, siap-siap mengelak. Bang Jali bisa membalik meja dan menantangmu duel tinju.
 
 ![Gaple melawan Bang Jali di pos ronda](preview/meja.png)
 
@@ -10,11 +10,14 @@ Unduh dan ekstrak repositori ini, lalu buka **index.html** di browser yang mendu
 
 ## Aturan meja
 
-- Masing-masing pemain mendapat tujuh kartu. Sisa kartu disisihkan.
-- Pemegang balak tertinggi membuka permainan. Jika tidak ada balak, kartu dengan jumlah titik terbesar menjadi pembuka.
+- Kamu lawan Bang Jali. Masing-masing mendapat tujuh kartu. Sisa kartu disisihkan tertutup.
+- Balak tertinggi membuka ronde pertama. Ronde berikutnya dibuka pemenang ronde sebelumnya dengan salah satu balaknya. Kalau tidak punya, balak tertinggi yang dibagikan membuka. Kalau tidak ada balak sama sekali, kartu dengan titik terbesar yang membuka.
 - Seret kartu ke penanda ujung yang cocok. Lepaskan tepat di atas titik yang cocok untuk menumpuk sebagian kartu. Kamu juga bisa mengetuk kartu lalu memilih ujung.
 - Tekan **PAS** jika tidak bisa menyambung. Dua kali pas berturut-turut berarti gaple.
-- Pemain yang lebih dulu kehabisan kartu menang. Jika gaple, jumlah titik tersisa yang lebih kecil menang. Jika seri, kartu dibagi ulang.
+- Ronde dimenangkan pemain yang lebih dulu kehabisan kartu. Saat gaple, titik tersisa paling sedikit menang. Kalau seri, pemegang satu kartu terkecil yang menang.
+- Titik di kartu yang tersisa ditambahkan ke nilai tiap ronde. Permainan berakhir saat ada yang mencapai 30 titik, dan nilai paling kecil jadi juara.
+
+Aturan mengikuti [Pagat](https://www.pagat.com/domino/line/gaple.html) dan [panduan gaple Indo Board Games](https://indoboardgames.com/cara-main/domino-gaple). Gaple umumnya dimainkan berempat dengan semua kartu dibagi. Versi berdua dan batas 30 titik adalah penyesuaian game ini.
 
 ## Kontrol
 
@@ -27,8 +30,8 @@ Unduh dan ekstrak repositori ini, lalu buka **index.html** di browser yang mendu
 | Elak | A atau D, panah kiri atau kanan | ELAK |
 | Suara | M atau ikon pengeras suara | Ikon pengeras suara |
 
-Pilihan suara tersimpan di browser. Saat Bang Jali menang, ejekannya juga muncul sebagai teks.
+Pilihan suara tersimpan di browser. Bang Jali nyeletuk dengan logat Betawi lewat balon teks saat hampir menang atau terdesak, lalu tertawa dan mengejek kalau menang.
 
 ## Pengembangan
 
-Jalankan `node selfcheck.js` untuk menguji aturan gaple. Game tidak memerlukan proses build. Kode 3D, fisika, font, dan lisensi masing-masing tersedia di `vendor/`. Efek suara dikemas dalam `assets/sounds.js` dan diputar oleh `sound.js` melalui Web Audio.
+Jalankan `node selfcheck.js` untuk menguji aturan gaple. Game tidak memerlukan proses build. Kode 3D, fisika, font, dan lisensi masing-masing tersedia di `vendor/`. Model tangan dari WebXR Input Profiles ada di `assets/hand.js`. Efek suara dikemas dalam `assets/sounds.js` dan diputar oleh `sound.js` melalui Web Audio.

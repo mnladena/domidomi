@@ -109,11 +109,13 @@ function takeCard(t,left,source,mine,swipe,reversed){
   const start=source.getWorldPosition(new T.Vector3());
   const q=source.getWorldQuaternion(new T.Quaternion());
   if(reversed)q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),PI));
-  const hold=swipe?.32:mine?.56:.68;
+  const hold=swipe?.32:mine?.68:.78;
   motion={o,mine,swipe,start,q,initial:source.scale.x,hold,age:0};
   carry(0);
   return hold;
 }
+// Time for the free hand to reach the fan before the card leaves it.
+function pluck(move){return move.swipe?0:move.mine?.24:.34}
 function carry(dt){
   const move=motion;move.age+=dt;
   const {o,start,q,hold,age,mine,swipe}=move;
@@ -121,21 +123,22 @@ function carry(dt){
     if(age>hold+.38)motion=null;
     return;
   }
-  const t=smooth((age-(swipe?0:.14))/(hold-(swipe?0:.14)));
+  const t=smooth((age-pluck(move))/(hold-pluck(move)));
+  const side=mine?1:-1;
   const vx=swipe?swipe.vx*.54:0;
-  const vz=(mine?-.57:.56)+(swipe?swipe.vy*.43:0);
-  const release=new T.Vector3(o.x-vx*.17,o.restY+.242,o.z-vz*.17);
-  const tilt=new T.Quaternion().setFromEuler(new T.Euler(mine?.054:-.054,o.yaw-vx*.1,.024,'YXZ'));
+  const vz=-side*.56+(swipe?swipe.vy*.43:0);
+  const release=new T.Vector3(o.x-vx*.17,o.restY+.17,o.z-vz*.17);
+  const tilt=new T.Quaternion().setFromEuler(new T.Euler(side*.054,o.yaw-vx*.1,.024,'YXZ'));
   const m=o.m;
   m.position.lerpVectors(start,release,t);
-  m.position.y+=Math.sin(PI*t)*(swipe?.066:mine?.11:.31);
+  m.position.y+=Math.sin(PI*t)*(swipe?.066:mine?.11:.2);
   m.quaternion.slerpQuaternions(q,tilt,t);
   m.scale.setScalar(mix(move.initial,o.size,t));
   if(age<hold)return;
   o.held=false;
   const b=o.b;
   b.position.copy(release);b.quaternion.copy(tilt);
-  b.velocity.set(vx,-.33,vz);b.angularVelocity.set(mine?-.38:.38,vx*.63,-.13);
+  b.velocity.set(vx,-1.1,vz);b.angularVelocity.set(-side*.38,vx*.63,-.13);
   physics.addBody(b);
   move.release=release;
   move.releaseQ=tilt;

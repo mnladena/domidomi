@@ -1,24 +1,62 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const guide=[
-  ['CARA MAIN GAPLE','Setiap pemain memegang tujuh kartu. Sisa kartu disisihkan tertutup dan tidak diambil lagi. Habiskan kartumu lebih dulu untuk menang.'],
-  ['KARTU PEMBUKA','Balak adalah kartu dengan dua sisi yang sama. Di meja ini, pemegang balak tertinggi membukanya melintang. Kalau tak ada balak, mulai dengan jumlah titik terbesar.'],
+  ['CARA MAIN GAPLE','Kamu lawan Bang Jali. Masing-masing memegang tujuh kartu. Sisanya disisihkan tertutup dan tidak diambil lagi. Habiskan kartumu lebih dulu untuk menang ronde.'],
+  ['KARTU PEMBUKA','Balak adalah kartu dengan dua sisi yang sama. Ronde pertama dibuka balak tertinggi. Ronde berikutnya dibuka pemenang ronde sebelumnya dengan salah satu balaknya. Kalau tak punya, balak tertinggi di meja yang membuka.'],
   ['SAMBUNG ANGKA','Cocokkan jumlah titik di salah satu sisi kartu dengan ujung rangkaian. Misalnya, sambung 3–5 ke ujung 3. Ujung itu sekarang menjadi 5. Sisi kosong bernilai 0.'],
-  ['TARUH KARTU','Seret kartu terang ke penanda yang cocok. Lepaskan saat penanda hijau. Kamu juga bisa mengetuk kartu dan memilih ujung jika keduanya cocok.'],
-  ['TUMPUK KARTU','Seret langsung ke titik yang cocok di ujung rangkaian. Saat muncul tulisan “Lepas untuk menumpuk”, lepas kartu untuk menutupi sebagian sambungan. Angka di ujung baru tetap terbuka.'],
-  ['PAS DAN GAPLE','Tekan PAS jika tidak bisa menyambung. Dua kali pas berturut-turut berarti gaple. Hitung semua titik pada kartu yang tersisa. Jumlah terkecil menang. Kalau seri, kartu dibagi ulang.']
+  ['TARUH KARTU','Seret kartu terang ke penanda yang cocok. Lepaskan saat penanda hijau. Kamu juga bisa mengetuk kartu dan memilih ujung jika keduanya cocok. Lepas tepat di atas titik yang cocok untuk menumpuk.'],
+  ['PAS DAN GAPLE','Tekan PAS kalau tidak bisa menyambung. Ingat angka yang bikin Bang Jali pas, lalu tutup ujung dengan angka itu. Kalau dua-duanya mentok, namanya gaple. Titik tersisa paling sedikit menang.'],
+  ['HITUNG TITIK','Setiap ronde selesai, titik di kartu yang tersisa ditambahkan ke nilaimu. Begitu ada yang mencapai '+LIMIT+' titik, permainan berakhir. Nilai paling kecil juara.']
 ];
 let s,mode,now=0,until=0,after=null,myTurn=false,sel=null,page=-1,noticeUntil=0;
 let rageAt=0,fight,shake=0,flash=0,hitColor='',lookX=0,lookY=0,angleX=0,angleY=0;
-let laughAt=-10,lastTaunt=-1;
+let laughAt=-10,quipUntil=0;
+const jaliLines={
+  ahead:['Dua lagi, nih. Siapin kopinye!', 'Nah, tinggal dua. Lu siap kalah?', 'Dua lagi, Bang! Jangan ngambek, ye.'],
+  behind:['Lah, kartu lu tinggal dua?', 'Waduh, gue kudu puter otak nih.', 'Buset, cepet amat lu!'],
+  last:['Tinggal atu! Jangan lu palang, ye!', 'Nih, atu lagi. Deg-degan, kagak?', 'Siapin kopinye, gue tinggal atu!'],
+  cornered:['Lah, tinggal atu? Kagak boleh nih!', 'Aduh, jangan abis dulu, dong!', 'Gue palang nih. Awas lu!'],
+  even:['Atu lawan atu. Siape duluan, nih?', 'Sama-sama atu. Jangan kedip, ye!'],
+  winningFight:['Udah goyang lu, ye?', 'Nyerah aje, Bang!'],
+  losingFight:['Buset, berat juga tangan lu!', 'Bentar, gue tarik napas dulu!'],
+  out:['Gue udah abis, lu masih milih aje!', 'Lah, lu maen gaple apa koleksi kartu?', 'Kagak usah dikipasin, Bang. Kartunye udah adem!'],
+  blocked:['Tuh, gue palang! Mau lewat mane lu?', 'Banyak amat titik lu. Jualan pulsa, ye?', 'Mentok, kan? Makanye, belajar ngitung!'],
+  grumble:['Hoki doang lu!','Baru atu ronde, jangan belagu!','Kartu gue jelek amat, sumpeh.'],
+  ko:['Pukulan lu mah bikin geli aje!', 'Lah, baru mulai ronda udah molor!', 'Bangun, Bang! Belom waktunye sahur!']
+};
+const lastLine={};
+function jaliLine(key){
+  const lines=jaliLines[key];
+  const choices=lines.filter(line=>line!==lastLine[key]);
+  return lastLine[key]=choices[Math.floor(Math.random()*choices.length)];
+}
+function clearQuip(){
+  quipUntil=0;
+  $('banter').hidden=true;
+}
+function quip(key){
+  if(now<quipUntil+.4&&quipUntil)return;
+  $('banter').textContent='“'+jaliLine(key)+'”';
+  $('banter').hidden=false;
+  quipUntil=now+2.55;
+}
+function cardQuip(){
+  if(s.phase!=='play')return clearQuip();
+  const [you,jali]=s.p.map(p=>p.hand.length);
+  // React when a player first takes the lead with two cards or one left.
+  if(you===1&&jali===1)return quip('even');
+  if(s.turn===0&&jali<you){
+    if(jali===2)quip('ahead');
+    if(jali===1)quip('last');
+  }else if(s.turn===JALI&&you<jali){
+    if(you===2)quip('behind');
+    if(you===1)quip('cornered');
+  }
+}
 function taunt(){
-  const lines=fight?['Pukulan lu pelan amat. Nyamuk aja lebih berasa!', 'Udah rebahan? Ronda baru mulai!']:
-    s.p[1].hand.length?['Banyak amat titik lu. Mau buka lapak?', 'Mentok, kan? Makanya belajar ngitung!']:
-    ['Kartu lu masih banyak? Sini, gue bungkusin!', 'Gue udah habis, lu masih milih kartu?'];
-  lastTaunt=lastTaunt<0?Math.floor(Math.random()*lines.length):(lastTaunt+1)%lines.length;
   laughAt=now;
   sfx.laugh();
-  return lines[lastTaunt];
+  return jaliLine(fight?'ko':s.p[JALI].hand.length?'blocked':'out');
 }
 // Approximate the mouth openings in the laugh sample, in seconds.
 function chuckle(t){
@@ -46,7 +84,7 @@ function tutorial(i){
   stopDrag();
   page=i;$('guide').hidden=i<0;document.body.classList.toggle('reading',i>=0);
   if(i<0){
-    try{localStorage.setItem('gapleClassicTutorial','1')}catch{}
+    try{localStorage.setItem('gapleRondeTutorial','1')}catch{}
     return;
   }
   const last=i===guide.length-1;
@@ -57,7 +95,7 @@ $('help').onclick=()=>tutorial(0);
 function scoreboard(){
   s.p.forEach((p,i)=>{
     const value=fight?fight.hp[i]:p.hand.length;
-    const title=fight?value+' <small>/ 100</small>':value+' KARTU';
+    const title=fight?value+' <small>/ 100</small>':p.total+' TITIK';
     const meter=fight?'<div class="meter"><div style="width:'+value+'%"></div></div>':
       '<div class="count">'+Array.from({length:HAND_SIZE},(_,j)=>'<i class="'+(j<value?'filled':'')+'"></i>').join('')+'</div>';
     $(i?'enemy':'player').innerHTML='<div class="name"><strong>'+NAMES[i]+'</strong><span>'+title+'</span></div>'+meter;
@@ -88,7 +126,7 @@ function renderCards(){
     $('hand').append(btn);
   });
   positionButtons();
-  arrangeBacks(s.p[1].hand.length);
+  arrangeBacks(s.p[JALI].hand.length);
   scoreboard();
   if(active&&!moves.length)action('PAS',passTurn);
 }
@@ -96,19 +134,17 @@ function waitFor(seconds,fn){
   myTurn=false;sel=null;until=now+seconds;after=fn;renderCards();
 }
 function nextStep(){
-  if(s.phase==='over')return s.winner===0?rage():finish(false);
-  if(s.phase==='draw')return waitFor(1.1,()=>{
-    clearTable();sfx.play('deal',.56);nextRound(s);say(s.message);nextStep();
-  });
-  if(s.turn)return waitFor(.84,()=>{
+  if(s.phase==='over')return endRound();
+  if(s.turn)return waitFor(.7,()=>{
     const mv=aiMove(s);if(mv)place(mv);else passTurn();
   });
   myTurn=true;renderCards();
 }
 function passTurn(){
   if(!pass(s))return;
+  if(s.phase!=='play')clearQuip();
   sfx.pass();
-  say(s.message);waitFor(s.phase==='over'?1.62:.95,nextStep);
+  say(s.message);waitFor(s.phase==='over'?1.7:.62,nextStep);
 }
 function place(mv,swipe){
   const mine=s.turn===0;
@@ -121,18 +157,26 @@ function place(mv,swipe){
   sfx.play('slide',.34,mine?1.2:.97,0,duration*.35);
   waitFor(duration+.15,()=>{
     say(s.message);
-    waitFor(s.phase==='over'?1:.53,nextStep);
+    cardQuip();
+    waitFor(s.phase==='over'?1.2:.28,nextStep);
   });
 }
 function reset(){
-  laughAt=-10;sfx.reset();
+  clearQuip();laughAt=-10;sfx.reset();
   s=newGame();mode='cards';after=null;sel=null;myTurn=false;fight=null;shake=flash=0;
   $('end').hidden=$('combat').hidden=true;$('help').hidden=false;
   document.body.classList.remove('fighting','warning');
   say('');resetTable();framePost();nextStep();
 }
+function startRound(){
+  clearQuip();laughAt=-10;sfx.reset();sfx.play('deal',.56);
+  nextRound(s);mode='cards';after=null;sel=null;
+  $('end').hidden=true;$('help').hidden=false;
+  resetTable();say(s.message);nextStep();
+}
 function rage(){
-  $('help').hidden=true;mode='rage';rageAt=now;myTurn=false;after=null;
+  clearQuip();laughAt=-10;
+  $('help').hidden=$('end').hidden=true;mode='rage';rageAt=now;myTurn=false;after=null;
   shake=.04;
   $('hand').replaceChildren();$('actions').replaceChildren();say('');
   promptText('“CURANG KAMU!”','');sfx.sceneLevel(true);sfx.play('knock',.94,.64);
@@ -143,17 +187,37 @@ function startFight(){
   document.body.classList.add('fighting');$('combat').hidden=false;scoreboard();
   say('');
 }
-function finish(win){
-  mode='end';after=null;myTurn=false;promptText();say('');
+// Shared result screen. mock keeps the upper half clear so Bang Jali stays visible.
+function showResult({mock,quote,kicker,title,body,button,next}){
+  clearQuip();
+  mode='end';after=null;myTurn=false;promptText();say('');scoreboard();
   $('combat').hidden=$('help').hidden=true;$('hand').replaceChildren();$('actions').replaceChildren();
   document.body.classList.remove('warning');
   $('end').hidden=false;
-  $('end').classList.toggle('mocking',!win);
-  const quote=win?'':'<blockquote>“'+taunt()+'”</blockquote>';
-  $('end').innerHTML=quote+'<div>'+(fight?'DUEL TINJU':'GAPLE')+'  •  RONDE '+s.round+'</div><h1>'+(win?'KAMU MENANG!':'KAMU KALAH')+'</h1><p>'+(win?'Bang Jali tumbang. Pos ronda aman.':fight?'Tangkis saat peringatan merah muncul.':(s.p[1].hand.length?s.message:'Bang Jali menghabiskan kartunya lebih dulu.'))+'</p><button id="again">MAIN LAGI</button>';
-  $('again').onclick=reset;
+  $('end').classList.toggle('mocking',mock);
+  $('end').innerHTML=(quote?'<blockquote>“'+quote+'”</blockquote>':'')+'<div>'+kicker+'</div><h1>'+title+'</h1>'+body+'<button id="again">'+button+'</button>';
+  $('again').onclick=next;
+}
+function endRound(){
+  const done=s.champion!==null,first=done?s.champion:s.winner;
+  laughAt=-10;
+  const quote=first===JALI?taunt():first===0&&!done?jaliLine('grumble'):'';
+  const rows=s.p.map((p,i)=>'<div class="'+(i===first?'best':'')+'"><b>'+NAMES[i]+'</b><span>+'+p.left+'</span><strong>'+p.total+'</strong></div>').join('');
+  showResult({mock:true,quote,
+    kicker:(s.passes===s.p.length?'GAPLE  •  ':'')+(done?'NILAI AKHIR':'RONDE '+s.round),
+    title:first===0?(done?'KAMU JUARA!':'KAMU MENANG'):NAMES[first]+(done?' JUARA':' MENANG'),
+    body:'<div class="scores">'+rows+'</div><p>'+(done?'Titik paling sedikit jadi juara.':'Berakhir saat ada yang mencapai '+LIMIT+' titik. Paling sedikit menang.')+'</p>',
+    button:!done?'RONDE BERIKUTNYA':first===0?'LANJUT':'MAIN LAGI',
+    next:!done?startRound:first===0?rage:reset});
+}
+// Result of the fist fight.
+function finish(win){
+  showResult({mock:!win,quote:win?'':taunt(),kicker:'DUEL TINJU',title:win?'KAMU MENANG!':'KAMU KALAH',
+    body:'<p>'+(win?'Bang Jali tumbang. Pos ronda aman.':'Tangkis saat peringatan merah muncul.')+'</p>',
+    button:'MAIN LAGI',next:reset});
 }
 function knockout(won){
+  clearQuip();
   mode='knockout';fight.ko=now;fight.won=won;
   $('combat').hidden=$('help').hidden=true;
   document.body.classList.remove('warning');
@@ -189,6 +253,7 @@ function combat(){
       impact('255,211,92',.13);sfx.hit(f.side);scoreboard();say((damage===16?'BALASAN ':'PUKULAN ')+'−'+damage,.36);
       if(now>=f.stun&&++f.chain>=2){f.guard=f.attack;f.chain=0}
       if(!f.hp[1])return knockout(true);
+      if(f.hp[1]<=25&&f.hp[1]+damage>25&&f.hp[0]>f.hp[1])quip('losingFight');
     }
   }
   if(delta<=0){
@@ -200,6 +265,7 @@ function combat(){
     }else{
       f.hp[0]=Math.max(0,f.hp[0]-20);impact('248,28,11',.56);sfx.hit(f.arm);scoreboard();say('TERKENA −20',.65);
       if(!f.hp[0])return knockout(false);
+      if(f.hp[0]===20&&f.hp[1]>20)quip('winningFight');
     }
     f.attack=now+1.63+Math.random()*.57;f.arm*=-1;f.chain=0;f.guard=0;
   }
@@ -233,6 +299,7 @@ addEventListener('pointermove',e=>{
 addEventListener('resize',()=>{stopDrag();resize();framePost();positionButtons();if(tossTime<0)layoutTiles()});
 
 function advance(){
+  if(quipUntil&&now>=quipUntil)$('banter').hidden=true;
   if(now>=noticeUntil&&$('report').textContent)$('report').textContent='';
   if(mode==='fight')return combat();
   if(mode==='knockout'){
@@ -251,12 +318,15 @@ function advance(){
   if(mode!=='cards')return;
   if(after&&now>=until){const fn=after;after=null;fn()}
   if(mode!=='cards')return;
+  // The turn passes in the rules as soon as a card leaves the hand. On the table
+  // it still belongs to whoever is putting that card down.
+  const acting=motion?(motion.mine?0:JALI):s.phase==='play'?s.turn:-1;
   if(myTurn){
     const desc=drag?.moved?(drag.stack?'Lepas untuk menumpuk':drag.target?'Lepaskan kartu':'Seret ke penanda'):
       !legalMoves(s).length?'Tidak ada kartu cocok':sel!==null?'Pilih ujung':
-      !s.ends?'Buka dengan  '+s.opener.join(' | '):'Ujung  '+s.ends.join('  •  ');
+      !s.ends?(s.opener?'Buka dengan  '+s.opener.join(' | '):'Buka dengan balak'):'Ujung  '+s.ends.join('  •  ');
     promptText('GILIRANMU',desc);
-  }else promptText(s.phase==='draw'?'SERI':s.phase==='over'?(s.winner===0?'KAMU MENANG GAPLE':'BANG JALI MENANG'):s.turn?'GILIRAN BANG JALI':'');
+  }else promptText(s.phase==='over'?NAMES[s.winner]+' MENANG RONDE INI':acting>0?'GILIRAN '+NAMES[acting]:'');
 }
 function pose(dt){
   const elapsed=mode==='rage'?now-rageAt:fight?10:0;
@@ -309,19 +379,20 @@ function pose(dt){
     part.scale.y=1+gape*.5;part.position.y=-.033*gape;
   }
   jaw.position.y=-.039*smirk-.045*gape;
-  backs.visible=elapsed<.63;
+  backs.visible=mode==='cards'||mode==='end'&&!fight;
   backs.position.y=.177;
   body.updateWorldMatrix(true,false);
   if(tossTime<0)aboveWood(backs.position,.285);
-  for(const {d,hand,upper,lower} of arms){
+  for(const arm of arms){
+    const {d}=arm;
     const wind=f&&f.arm===d?winding:0;
     const reach=f?(now-f.enemyHit<.33?-f.arm:f.arm)===d?strike:0:0;
     const cover=f&&mode==='fight'&&f.guard>now?1:0;
     const heave=Math.sin(PI*clamp((elapsed-.65)/.88));
     const a=new T.Vector3(d*.42,.063,0),b=new T.Vector3(d*(.644+.25*wind),-.23+.37*heave,.297+.52*reach);
-    const spacing=mix(.15+.032*s.p[1].hand.length,.378,angry);
-    const c=new T.Vector3(d*(spacing+.402*bounce+.41*heave+.235*wind-.197*cover-.24*reach),
-      -.115-.1*bounce+1.06*heave+stand*(.48+.12*breathe*d+.222*cover+.19*wind-.35*stun)+.34*reach,
+    const spacing=mix(.15+.032*s.p[JALI].hand.length,.378,angry);
+    const c=new T.Vector3(d*(spacing+.402*bounce+.41*heave+.235*wind-.197*cover-.44*reach),
+      -.115-.1*bounce+1.06*heave+stand*(.48+.12*breathe*d+.222*cover+.19*wind-.35*stun)+.44*reach,
       .608+.126*bounce+.144*stand+.72*reach-.34*wind);
     if(!f){
       // Draw both wrists out to the rear edge before the tabletop swings up.
@@ -331,8 +402,9 @@ function pose(dt){
         aboveWood(a,.19);aboveWood(b,.19);aboveWood(c,.253);
       }
     }
-    hand.position.copy(c);hand.rotation.z=d*(.34-.47*stand);hand.rotation.x=.074-.79*reach;
-    linkLimb(upper,a,b);linkLimb(lower,b,c);
+    const end=aimFist(arm,b,c,mix(.3,.62,Math.max(reach,.55*stand)));
+    if(!f&&tossTime<0)aboveWood(end,.1);
+    linkArm(arm,a,b,end);
   }
   gloves.forEach((g,i)=>{
     const d=i?1:-1,ext=f&&f.side===d?punch:0;
@@ -361,5 +433,5 @@ function frame(t){
   pose(page<0?dt:0);renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 resize();reset();
-try{if(!localStorage.getItem('gapleClassicTutorial'))tutorial(0)}catch{tutorial(0)}
+try{if(!localStorage.getItem('gapleRondeTutorial'))tutorial(0)}catch{tutorial(0)}
 requestAnimationFrame(frame);
