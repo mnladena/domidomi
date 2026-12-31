@@ -178,7 +178,7 @@ function showHands(){
     if(handModels.length){holdFan(support,handModels,true);playerArm(support,leftSleeve,-1)}
     return;
   }
-  const moving=!!drag||!!motion;
+  const moving=!!drag||!!motion&&!motion.ghost;
   const mine=!!drag||!!motion?.mine;
   const joining=motion?.draw&&motion.o.held?motion.o.m:null;
   const cards=handModels.filter((m,i)=>m!==joining&&(!drag?.moved||i!==drag.ti));

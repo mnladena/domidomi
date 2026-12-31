@@ -166,6 +166,8 @@ blockquote:before{content:'';position:absolute;left:42%;bottom:98%;border:solid 
 #end.dare blockquote{animation:quip .26s 2.6s ease-out backwards}
 #end.dare button{animation:reveal .3s 3.7s ease-out backwards}
 @keyframes reveal{from{visibility:hidden;opacity:0}to{visibility:visible;opacity:1}}
+body.dreaming canvas,body.dreaming #end,body.dreaming header{animation:wake 1.3s ease-in forwards}
+@keyframes wake{to{filter:blur(16px) brightness(1.9)}}
 @keyframes quip{from{transform:scale(.8) translateY(.6em);opacity:0}to{transform:scale(1);opacity:1}}
 @media(max-height:540px){
   #end.mocking{padding-bottom:2.8vh}

@@ -38,6 +38,13 @@ const jaliLines={
   stock:['Kartunye udah gue kocok. Jangan diintip!','Eh, tangannye! Belom waktunye ngambil!'],
   jali:['Apaan colek-colek?','Muke gue bukan tombol!','Ade apa di muke gue? Nasi?'],
   mad:['Woi! Tangan lu bisa diem kagak?!','Gue udah sabar dari tadi, ye!','Colek lagi, gue sita kopi lu!','Lu mau maen apa mau ngacak-ngacak?!'],
+  cats:['Buset! Kucing siape nih?!','Woi! Husss! Husss!','Astaga, kucing Pak RT berantem!'],
+  replay:['Kartunye bubar semua! Ulang ronde ini!','Kagak sah! Kocok ulang, dah!'],
+  silence:['. . . . .'],
+  protest:['Bang, yang bikin game! Kartu gue jelek mulu!','Woi, yang bikin game! Kopi gue kagak bisa diminum, nih!','Bang, yang bikin game! Gue kapan pulangnye?'],
+  protest2:['Iye, gue ngomong ame yang di luar layar!','Jangan pura-pura kagak denger!'],
+  yours:['Giliran lu.'],
+  mine:['Giliran gue, ye.'],
   final:['Sekali lagi lu colek, gue balik nih meja!','Awas! Sekali lagi, meja ini melayang!'],
   waiting:['Woi, jalan! Keburu subuh, nih!','Lu mikir apa tidur? Buruan!','Lama amat! Kopi gue ampe dingin!','Giliran lu, Bang! Jangan bengong aje!','Nungguin lu kayak nungguin kereta!'],
   grumble:['Hoki doang lu!','Baru atu ronde, jangan belagu!','Kartu gue jelek amat, sumpeh.'],
@@ -47,7 +54,7 @@ const lastLine={};
 function jaliLine(key){
   const lines=jaliLines[key];
   const choices=lines.filter(line=>line!==lastLine[key]);
-  return lastLine[key]=choices[Math.floor(Math.random()*choices.length)];
+  return lastLine[key]=choices[Math.floor(Math.random()*choices.length)]??lines[0];
 }
 function clearQuip(){
   quipUntil=0;
@@ -161,6 +168,7 @@ function waitFor(seconds,fn){
 }
 function nextStep(){
   if(s.phase==='over')return endRound();
+  if(interrupt())return;
   if(s.turn)return waitFor(.7,()=>{
     const mv=aiMove(s);if(mv)place(mv);else stuckTurn();
   });
@@ -210,9 +218,12 @@ function leaveTitle(next){
   leaving=now;$('title').classList.add('leaving');
   after=next;
 }
-function startTalk(){
-  clearQuip();mode='talk';after=null;$('title').hidden=true;$('talk').hidden=false;
-  chat=chats[Math.floor(Math.random()*chats.length)];speak(0);
+function startTalk(lines){
+  clearQuip();mode='talk';after=null;myTurn=false;
+  $('hand').replaceChildren();$('actions').replaceChildren();promptText();say('');
+  $('help').hidden=true;document.body.classList.add('titled');
+ $('title').hidden=true;$('talk').hidden=false;
+  chat=lines??chats[Math.floor(Math.random()*chats.length)];speak(0);
 }
 function speak(i){
   if(i>=chat.length)return endTalk();
@@ -247,16 +258,16 @@ function reset(){
   s=newGame();mode='cards';after=null;sel=null;myTurn=false;fight=null;shake=flash=0;
   $('end').hidden=$('combat').hidden=$('title').hidden=$('talk').hidden=true;$('help').hidden=false;
   document.body.classList.remove('fighting','warning','titled');
-  say('');resetTable();framePost();nextStep();
+  say('');resetTable();framePost();planEvent();nextStep();
 }
-function startRound(){
+function startRound(deal=nextRound){
   clearQuip();laughAt=-10;sfx.reset();sfx.play('deal',.56);
-  nextRound(s);mode='cards';after=null;sel=null;
+  deal(s);mode='cards';after=null;sel=null;
   $('end').hidden=true;$('help').hidden=false;
-  resetTable();say(s.message);nextStep();
+  resetTable();framePost();say(s.message);nextStep();
 }
 function rage(words='“CURANG KAMU!”'){
-  stopDrag();clearTargets();sel=null;
+  stopDrag();clearTargets();sel=null;stopEvent();
   clearQuip();laughAt=-10;
   $('help').hidden=$('end').hidden=true;mode='rage';rageAt=now;myTurn=false;after=null;
   shake=.04;
@@ -286,7 +297,7 @@ function showResult({mock,dare,quote,kicker,title,body,button,next}){
 function endRound(){
   const done=s.champion!==null,first=done?s.champion:s.winner;
   laughAt=-10;
-  const dare=done&&first===JALI;
+  const dare=done&&first===JALI,dream=done&&first===0&&dreaming();
   let quote=first===JALI?taunt():first===0&&!done?jaliLine('grumble'):'';
   if(dare)quote='Masih mau nantang ngga lu?';
   const rows=s.p.map((p,i)=>'<div class="'+(i===first?'best':'')+'"><b>'+NAMES[i]+'</b><span>+'+p.left+'</span><strong>'+p.total+'</strong></div>').join('');
@@ -295,7 +306,8 @@ function endRound(){
     title:first===0?(done?'KAMU JUARA!':'KAMU MENANG'):NAMES[first]+(done?' JUARA':' MENANG'),
     body:'<div class="scores">'+rows+'</div><p>'+(done?'Titik paling sedikit jadi juara.':'Berakhir saat ada yang mencapai '+LIMIT+' titik. Paling sedikit menang.')+'</p>',
     button:!done?'RONDE BERIKUTNYA':first===0?'LANJUT':'MAIN LAGI',
-    next:!done?startRound:first===0?()=>rage():reset});
+    next:!done?()=>startRound():dream?wakeUp:first===0?()=>rage():reset});
+  if(dream)startEvent('dream');
 }
 // Result of the fist fight.
 function finish(win){
@@ -390,11 +402,12 @@ addEventListener('pointermove',e=>{
   lookX=2*e.clientX/innerWidth-1;lookY=2*e.clientY/innerHeight-1;
   canvas.style.cursor=e.target===canvas&&toyAt(e.clientX,e.clientY)?'pointer':'';
 });
-addEventListener('resize',()=>{stopDrag();resize();framePost();positionButtons();if(tossTime<0)layoutTiles()});
+addEventListener('resize',()=>{stopDrag();resize();framePost();positionButtons();if(tossTime<0&&!scattered)layoutTiles()});
 
 function advance(){
   if(quipUntil&&now>=quipUntil)$('banter').hidden=true;
   if(now>=noticeUntil&&$('report').textContent)$('report').textContent='';
+  if(happening)runCues();
   if(mode==='fight')return combat();
   if(mode==='knockout'){
     if(now-fight.ko>1.05)finish(fight.won);
@@ -413,6 +426,7 @@ function advance(){
   if(mode!=='cards')return;
   if(after&&now>=until){const fn=after;after=null;fn()}
   if(mode!=='cards')return;
+  if(happening)return promptText();
   // The turn passes in the rules as soon as a card leaves the hand. On the table
   // it still belongs to whoever is putting that card down.
   const acting=motion?(motion.mine?0:JALI):s.phase==='play'?s.turn:-1;
@@ -446,13 +460,13 @@ function pose(dt){
   // He looks up from his cards at whoever he is talking to.
   const calm=mode==='cards'||seated(),ease=1-Math.exp(-11*dt);
   irk=mix(irk,calm&&now-rantAt<2.7?1:0,ease);
-  stare=mix(stare,calm&&(mode==='talk'||now<quipUntil||now-rantAt<2.7)?1:0,ease);
+  stare=mix(stare,calm&&(mode==='talk'||happening?.focus||now<quipUntil||now-rantAt<2.7)?1:0,ease);
   const cross=Math.max(angry,irk);
   // As champion he keeps pulling faces once he has made his dare.
   const teasing=mocking&&!fight&&s.champion===JALI&&t>3.7;
   const lick=teasing?smooth(Math.sin((t-3.7)*2.3)*2.2+.9):0;
   angleX=mix(angleX,lookX,1-Math.exp(-6*dt));angleY=mix(angleY,lookY,1-Math.exp(-6*dt));
-  camera.fov=56+portrait*10+stand*3-(f?0:10)*smirk;
+  camera.fov=56+portrait*10+stand*3-(f?0:10)*smirk-12*focus;
   const onTitle=mode!=='title'?0:leaving?1-smooth((now-leaving)/.6):1,tall=camera.aspect<1.1;
   if(mode==='title'){
     // Keep Bang Jali clear of the logo: beside it, or below it on a tall screen.
@@ -461,7 +475,7 @@ function pose(dt){
   camera.updateProjectionMatrix();
   const jitter=()=>shake*(Math.random()-.5);
   camera.position.set(angleX*.068+dodge*.59+jitter(),2.99-stand*.58+jitter()-collapse*1.79,2.51+.19*stand+Math.sin(flip*PI)*.41+jitter());
-  camera.rotation.set(-.494-.012*angleY+.363*stand+jitter()+collapse*.32-topple*.29+(f?-.056:.098)*smirk,.021*angleX+.176*dodge,.09*dodge+jitter()+collapse*.83,'YXZ');
+  camera.rotation.set(-.494-.012*angleY+.363*stand+jitter()+collapse*.32-topple*.29+(f?-.056:.098)*smirk+.085*focus,.021*angleX+.176*dodge,.09*dodge+jitter()+collapse*.83,'YXZ');
   const bounce=Math.sin(PI*clamp((elapsed-.44)/.61));
   const approach=smooth((elapsed-1.5)/.98);
   foe.position.set(f?.114*Math.sin(now*3.7)+winding*f.arm*.21:0,
@@ -542,6 +556,7 @@ function pose(dt){
   showHands();
   light.intensity=4.3+.27*Math.sin(now*13)+angry*1.4;
   animateToys(dt);
+  animateEvents(dt);
   sparks.forEach((s,i)=>{s.position.y+=dt*.05*Math.cos(i+now);s.scale.setScalar(.006+.005*Math.sin(i+now*1.6))});
   shake*=Math.exp(-9*dt);flash*=Math.exp(-7*dt);
   $('flash').style.background=flash>.004?'rgba('+hitColor+','+flash+')':'none';

@@ -22,7 +22,7 @@ const toys={
 };
 for(const toy of Object.values(toys))Object.assign(toy,{a:0,v:0,at:-9});
 function toyAt(x,y){
-  if(page>=0||mode==='title'&&leaving||!(seated()||mode==='cards'))return null;
+  if(page>=0||happening||mode==='title'&&leaving||!(seated()||mode==='cards'))return null;
   let found=null,best=1;
   for(const [name,{o,y:up,w,h}] of Object.entries(toys)){
     if(!o.visible)continue;
@@ -68,7 +68,7 @@ function poke(x,y){
 }
 function animateToys(dt){
   // Everything is back in place before the table can turn over.
-  const still=mode==='rage'||tossTime>=0;
+  const still=mode==='rage'||tossTime>=0||scattered;
   for(const toy of Object.values(toys)){
     if(still){toy.a=toy.v=0;toy.at=-9;continue}
     // Short steps keep the stiffest swing stable on slow devices.
@@ -91,14 +91,14 @@ function animateToys(dt){
   lanternGlass.material.color.set(0x4a2f25).lerp(litLantern,l.level);
   lanternFlame.material.color.set(0x5c4634).lerp(litFlame,l.level);
   if(!fight)head.rotation.z+=toys.jali.a;
-  steam.visible=tossTime<0;
+  steam.visible=tossTime<0&&!scattered;
   const burst=Math.exp(-1.6*(now-c.at));
   steam.children.forEach((wisp,i)=>{
     wisp.material.map.offset.y=-(now*(.17+.06*i))%1;
     wisp.material.opacity=(i?.5:.75)*(1+.9*burst);
     wisp.scale.x=1+.35*burst+.08*Math.sin(now*1.3+i*2);
   });
-  if(tossTime>=0)return;
+  if(tossTime>=0||scattered)return;
   for(const [toy,prop] of [[c,coffee],[l,lantern]]){
     prop.rotation.z=toy.a;prop.position.y=.23*Math.abs(toy.a);
   }

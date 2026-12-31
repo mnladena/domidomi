@@ -1,5 +1,5 @@
 // Run with node selfcheck.js
-const {newGame,nextRound,legalMoves,play,draw,pass,aiMove,pips,LIMIT} = require('./rules');
+const {newGame,nextRound,redeal,legalMoves,stray,play,draw,pass,aiMove,pips,LIMIT} = require('./rules');
 const assert = require('node:assert/strict');
 
 function table(hands,ends,turn=0,reserve=[]){
@@ -43,6 +43,21 @@ assert.equal(draw(d),false);
 assert.ok(play(d,{ti:2,end:1}));
 assert.equal(draw(d),false);
 assert.ok(pass(d));
+
+// A visitor plays from the pile without using up a turn.
+const v=table([[[1,1]],[[3,3]]],[0,4],1,[[2,2],[4,6]]);
+assert.deepEqual(stray(v),{tile:[4,6],end:1});
+assert.deepEqual([v.ends,v.chain,v.reserve,v.turn],[[0,6],[[0,4],[4,6]],[[2,2]],1]);
+assert.equal(stray(v),null);
+
+// A round dealt again keeps the scores, the round number and the right to open.
+for(let k=0;k<50;k++){
+  const g=newGame();
+  g.winner=1;g.p[0].total=12;nextRound(g);
+  g.p[0].hand.pop();redeal(g);
+  assert.deepEqual([g.round,g.p[0].total,g.p[0].hand.length,g.reserve.length,g.chain.length],[2,12,7,14,0]);
+  if(g.p[1].hand.some(([a,b])=>a===b))assert.equal(g.turn,1);
+}
 
 // Two passes in a row block the round. Ties go to the lowest single card.
 const block=hands=>{const g=table(hands,[0,0]);for(let i=0;i<2;i++){assert.equal(g.phase,'play');assert.ok(pass(g))}return g};

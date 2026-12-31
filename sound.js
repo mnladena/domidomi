@@ -22,8 +22,8 @@ const sfx=(()=>{
       if(ctx)firstCue=name;
       return;
     }
-    const [offset,length]=soundClips[name]??[0,.4],src=ctx.createBufferSource(),gain=ctx.createGain();
-    src.buffer=name==='slam'?slamBuffer():buffer;src.playbackRate.value=rate;
+    const [offset,length]=synths[name]?[0,synths[name][0]]:soundClips[name],src=ctx.createBufferSource(),gain=ctx.createGain();
+    src.buffer=synths[name]?synth(name):buffer;src.playbackRate.value=rate;
     gain.gain.value=volume;
     src.connect(gain);
     if(pan&&ctx.createStereoPanner){
@@ -40,18 +40,33 @@ const sfx=(()=>{
   }
   // A card slapped flat on a wooden table: a sharp crack, the thump of the board
   // and a short knock from the wood.
-  let slammed;
-  function slamBuffer(){
-    if(slammed)return slammed;
-    const rate=ctx.sampleRate,wave=new Float32Array(Math.ceil(rate*.42));
-    let low=0,phase=0;
-    for(let i=0;i<wave.length;i++){
-      const t=i/rate,n=Math.random()*2-1;
+  let low=0,phase=0;
+  const synths={
+    slam:[.42,(t,n,rate)=>{
       low+=(n-low)*.22;phase+=2*Math.PI*(82+120*Math.exp(-t*55))/rate;
-      wave[i]=Math.tanh(1.7*((n-low)*.75*Math.exp(-t*115)+low*1.5*Math.exp(-t*42)+Math.sin(phase)*.8*Math.exp(-t*20)+Math.sin(2*Math.PI*415*t)*.28*Math.exp(-t*48)))*Math.min(1,t*4000)*.85;
-    }
-    slammed=ctx.createBuffer(1,wave.length,rate);slammed.copyToChannel(wave,0);
-    return slammed;
+      return Math.tanh(1.7*((n-low)*.75*Math.exp(-t*115)+low*1.5*Math.exp(-t*42)+Math.sin(phase)*.8*Math.exp(-t*20)+Math.sin(2*Math.PI*415*t)*.28*Math.exp(-t*48)))*Math.min(1,t*4000)*.85;
+    }],
+    // A cat fight: a wailing voice that opens and closes, and a spit of noise.
+    yowl:[.95,(t,n,rate)=>{
+      const open=Math.sin(Math.PI*t/.95);
+      phase+=2*Math.PI*(430+390*open**2+26*Math.sin(t*46))/rate;
+      return Math.tanh(1.6*(Math.sin(phase)+.6*open*Math.sin(2*phase)+.45*open*Math.sin(3*phase)+.1*n))*open**.6*.55;
+    }],
+    hiss:[.55,(t,n)=>{low+=(n-low)*.45;return (n-low)*Math.min(1,t*30)*Math.exp(-t*6)*.8}],
+    // A distant impact that keeps rumbling.
+    boom:[3.2,(t,n,rate)=>{
+      low+=(n-low)*.018;phase+=2*Math.PI*(34+46*Math.exp(-t*5))/rate;
+      return Math.tanh(2.2*(low*5*Math.exp(-t*1.3)+Math.sin(phase)*Math.exp(-t*2.1)))*Math.min(1,t*60)*Math.min(1,(3.2-t)*3)*.8;
+    }]
+  };
+  const made={};
+  function synth(name){
+    if(made[name])return made[name];
+    const [seconds,sample]=synths[name],rate=ctx.sampleRate,wave=new Float32Array(Math.ceil(rate*seconds));
+    low=phase=0;
+    for(let i=0;i<wave.length;i++)wave[i]=sample(i/rate,Math.random()*2-1,rate);
+    made[name]=ctx.createBuffer(1,wave.length,rate);made[name].copyToChannel(wave,0);
+    return made[name];
   }
   function unlock(){
     if(!Audio||muted||document.hidden)return;

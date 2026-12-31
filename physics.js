@@ -9,7 +9,7 @@ physics.addBody(slab);
 const ground=new C.Body({shape:new C.Plane()});
 ground.quaternion.setFromEuler(-PI/2,0,0);physics.addBody(ground);
 const pile3D=[];
-let tossTime=-1, physicsDebt=0, looseProps=[];
+let tossTime=-1, scattered=false, physicsDebt=0, looseProps=[];
 let motion=null;
 // Where and when a card last slammed down; the others jump with the table.
 let slam={at:-9,x:0,z:0};
@@ -20,12 +20,12 @@ function clearTable(){
   });
 }
 function resetTable(){
-  clearTable();tossTime=-1;physicsDebt=0;
+  clearTable();tossTime=-1;scattered=false;physicsDebt=0;
   looseProps.forEach(({b,m,pos,quat})=>{
     physics.removeBody(b);m.position.copy(pos);m.quaternion.copy(quat);
     m.children[0].visible=true;
   });
-  looseProps=[];
+  looseProps=[];stock.forEach(card=>card.userData.front.visible=false);
   slab.position.set(0,.955,0);slab.quaternion.set(0,0,0,1);slab.velocity.setZero();slab.angularVelocity.setZero();
   slab.aabbNeedsUpdate=true;table.position.set(0,1.05,0);table.rotation.set(0,0,0);
 }
@@ -185,11 +185,31 @@ function carry(dt){
   });
 }
 function overturn(){
-  tossTime=0;
+  tossTime=0;breakLoose(1);
+}
+// Everything on the table and in both hands goes flying while the table stays put.
+function scatter(){
+  scattered=true;
+  const spill=(hand,y,z)=>hand.forEach((t,i)=>{
+    const size=.42,m=domino(t);m.scale.setScalar(size);scene.add(m);
+    const b=new C.Body({mass:.012,linearDamping:.12,angularDamping:.4,shape:new C.Box(new C.Vec3(size*.5,.006,size*.25))});
+    b.position.set((i-(hand.length-1)/2)*.22,y+i*.02,z);physics.addBody(b);
+    pile3D.push({m,b,size,sh:shadow(scene,0,1.053,0,1,1)});
+  });
+  spill(s.p[0].hand,1.4,.75);spill(s.p[JALI].hand,1.45,-1.05);
+  handModels.splice(0).forEach(freeTile);$('hand').replaceChildren();arrangeBacks(0);
+  breakLoose(.62);
+}
+function breakLoose(power){
+  // Loose cards of the pile turn over, so give them their faces.
+  stock.forEach((card,i)=>{
+    const {front}=card.userData;
+    if(front.visible=i<s.reserve.length)front.material.map=faceMap(s.reserve[i]);
+  });
   pile3D.forEach(({b,sh})=>{
     b.type=C.Body.DYNAMIC;b.updateMassProperties();
     sh.visible=false;b.wakeUp();
-    b.velocity.set(Math.random()*5-2.5,3+Math.random()*3,Math.random()*4-1);
+    b.velocity.set((Math.random()*5-2.5)*power,(3+Math.random()*3)*power,(Math.random()*4-1)*power);
     b.angularVelocity.set(4+Math.random()*13,Math.random()*10-5,Math.random()*12-6);
   });
   for(const m of props.children){
@@ -198,7 +218,7 @@ function overturn(){
     if(!m.userData.reserve)m.children[0].visible=false;
     const b=new C.Body({mass:r*2,shape:new C.Box(m.userData.reserve?new C.Vec3(.22,.006,.11):new C.Vec3(r,r,r))});
     b.position.copy(m.getWorldPosition(new T.Vector3()));b.position.y+=r;b.quaternion.copy(m.quaternion);
-    b.velocity.set(Math.sign(b.position.x)*2+rand(),3+rand()*2,rand()*2);
+    b.velocity.set((Math.sign(b.position.x)*2+rand())*power,(3+rand()*2)*power,rand()*2*power);
     b.angularVelocity.set(4,2,5);physics.addBody(b);
     looseProps.push({b,m,r,pos:m.position.clone(),quat:m.quaternion.clone()});
   }
@@ -216,7 +236,7 @@ function stepTable(dt){
   if(motion)carry(dt);
   // Keep gravity, contact, friction and the initial slide free. A damped horizontal
   // spring aligns played cards with the chain once the table absorbs the landing.
-  if(tossTime<0)for(const o of pile3D){
+  if(tossTime<0&&!scattered)for(const o of pile3D){
     if(o.held)continue;
     o.age+=dt;
     if(o.hop){

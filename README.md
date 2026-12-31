@@ -37,6 +37,12 @@ Aturan mengikuti [Pagat](https://www.pagat.com/domino/line/gaple.html) dan [pand
 
 Pilihan suara tersimpan di browser. Bang Jali nyeletuk dengan logat Betawi lewat balon teks saat hampir menang atau terdesak, lalu tertawa dan mengejek kalau menang. Kalau kamu kelamaan mikir atau iseng menyentuh barang terus, dia menatapmu sambil marah-marah dan menggebrak meja. Kalau mukanya disentuh terus saat main, dia membalik meja dan duel langsung dimulai.
 
+Kadang ada kejadian aneh di tengah permainan. Paling banyak satu tiap permainan, dan sering tidak ada sama sekali. Ada yang cuma lewat, ada yang membuat ronde diulang. Juara pun belum tentu sungguhan.
+
+| Kucing berantem | Tamu tengah malam | Meteor |
+| --- | --- | --- |
+| ![Dua kucing berantem di atas meja sampai kartu berhamburan](preview/kucing.png) | ![Pocong datang dan menaruh kartu di meja](preview/pocong.png) | ![Meteor jatuh di belakang pos ronda](preview/meteor.png) |
+
 ![Bang Jali membalik meja sampai kartu dan lentera beterbangan](preview/balik-meja.png)
 
 ## Pengembangan

@@ -633,7 +633,7 @@ function framePost(){
   drum.scale.setScalar(1-.26*portrait);
   bulb.position.x=mix(1.45,.84,portrait);
   bulb.scale.setScalar(1-.24*portrait);
-  if(tossTime>=0)return;
+  if(tossTime>=0||scattered)return;
   lantern.position.x=mix(-1.96,-.95,portrait);
   coffee.position.x=mix(1.61,.94,portrait);
   for(const card of stock){

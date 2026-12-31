@@ -17,6 +17,7 @@ function newGame(rng = Math.random) {
 }
 
 function nextRound(s) {
+  s.previous = s.winner;
   const deck = [];
   for (let a=0; a<=6; a++) for (let b=a; b<=6; b++) deck.push([a,b]);
   for (let i=deck.length-1; i>0; i--) {
@@ -46,6 +47,13 @@ function nextRound(s) {
   s.message = NAMES[s.turn]+' BUKA';
 }
 
+// Deal the current round again. The scores and the right to open stay as they were.
+function redeal(s) {
+  s.winner = s.previous;
+  s.round--;
+  nextRound(s);
+}
+
 function legalMoves(s, side=s.turn) {
   const moves = [];
   if (s.phase!=='play') return moves;
@@ -60,16 +68,33 @@ function legalMoves(s, side=s.turn) {
   return moves;
 }
 
-function play(s, {ti,end}) {
-  if (!legalMoves(s).some(m=>m.ti===ti && m.end===end)) return false;
-  const hand = s.p[s.turn].hand;
-  const [tile] = hand.splice(ti,1);
+// Join a card to one end, turned so the matching side touches.
+function lay(s, tile, end) {
   const placed = tile.slice();
   if (s.ends && placed[1-end]!==s.ends[end]) placed.reverse();
   if (end===0) s.chain.unshift(placed);
   else s.chain.push(placed);
   s.ends = [s.chain[0][0],s.chain.at(-1)[1]];
   s.passes = 0;
+}
+
+// Someone else plays the first card of the pile that fits. The turn does not change.
+function stray(s) {
+  for (const [i,tile] of s.reserve.entries()) {
+    const end = s.ends.findIndex(v=>tile.includes(v));
+    if (end<0) continue;
+    s.reserve.splice(i,1);
+    lay(s,tile,end);
+    return {tile,end};
+  }
+  return null;
+}
+
+function play(s, {ti,end}) {
+  if (!legalMoves(s).some(m=>m.ti===ti && m.end===end)) return false;
+  const hand = s.p[s.turn].hand;
+  const [tile] = hand.splice(ti,1);
+  lay(s,tile,end);
   s.message = NAMES[s.turn]+'  ['+tile.join(' | ')+']';
   if (hand.length===0) finishRound(s, s.turn, 'KARTU '+NAMES[s.turn]+' HABIS');
   else s.turn = 1-s.turn;
@@ -136,4 +161,4 @@ function aiMove(s) {
   return legalMoves(s).sort((a,b)=>value(b)-value(a))[0];
 }
 
-if (typeof module!=='undefined') module.exports = {newGame,nextRound,legalMoves,play,draw,pass,aiMove,pips,HAND_SIZE,LIMIT,NAMES};
+if (typeof module!=='undefined') module.exports = {newGame,nextRound,redeal,legalMoves,stray,play,draw,pass,aiMove,pips,HAND_SIZE,LIMIT,NAMES};
