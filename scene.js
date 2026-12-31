@@ -160,9 +160,9 @@ const bulb=group(night,1.45,2.39,-2.41);
 cyl(bulb,dark,0,.66,0,.017,.017,1.26);
 cyl(bulb,0x0d4749,0,.068,0,.068,.285,.177,16);
 cyl(bulb,brass,0,-.021,0,.286,.286,.022,16);
-ball(bulb,lit(0xffed9e),0,-.081,0,.083,.107,.083);
-glow(bulb,0,-.1,.085,1.39);
-add(scene,new T.PointLight(0xffbd75,2.55,3),1.45,2.16,-2.25);
+const bulbGlass=ball(bulb,lit(0xffed9e),0,-.081,0,.083,.107,.083);
+const bulbGlow=glow(bulb,0,-.1,.085,1.39);
+const bulbLight=add(scene,new T.PointLight(0xffbd75,2.55,3),1.45,2.16,-2.25);
 
 for(let i=0;i<27;i++){
   const a=rand()*PI*2;
@@ -170,7 +170,7 @@ for(let i=0;i<27;i++){
   ball(night,leaves[i%4],x,rand()*.85+.99,z,.39,.085,.13).rotation.z=rand()*2-1;
 }
 // Keep independently positioned fixtures out of the static scenery batch.
-batch(bulb);batch(drum);batch(night);
+batch(board);batch(bulb);batch(drum);batch(night);
 const sparks=Array.from({length:25},()=>ball(scene,lit(0xffda64),rand()*10-5,rand()*3,-rand()*4-1.5,.009));
 const table=group(scene,0,1.05,0);
 const tabletop=texture(1536,864,(c,w,h)=>{
@@ -213,13 +213,38 @@ const coffee=cup(1.61,-.83);
 const lantern=group(props,-1.69,0,-.86);
 shadow(lantern,.05,.01,.02,.88,.75);
 cyl(lantern,timber,0,.09,0,.17,.22,.18);
-cyl(lantern,lit(0xffab24),0,.36,0,.135,.166,.38);
-ball(lantern,lit(0xfff6af),0,.349,0,.169,.14,.169);
+const lanternGlass=cyl(lantern,lit(0xffab24),0,.36,0,.135,.166,.38);
+const lanternFlame=ball(lantern,lit(0xfff6af),0,.349,0,.169,.14,.169);
 for(const x of [-.186,.186])cyl(lantern,dark,x,.37,0,.02,.026,.47);
 cyl(lantern,timber,0,.59,0,.106,.23,.129);cyl(lantern,brass,0,.68,0,.085,.096,.06);
 mesh(lantern,new T.TorusGeometry(.128,.012,5,12),dark,0,.718,0);
-glow(lantern,0,.39,.19,1.68);
+const lanternGlow=glow(lantern,0,.39,.19,1.68);
 props.children.forEach(batch);
+// Steam over the coffee: a tiling strip of wisps scrolls up behind a soft mask.
+const steam=group(coffee,0,.33,0);
+const steamMask=texture(64,128,(c,w,h)=>{
+  c.fillStyle='#000';c.fillRect(0,0,w,h);
+  for(let y=0;y<h;y++){
+    const k=y/h,g=c.createLinearGradient(0,0,w,0),v=Math.round(255*smooth(k/.75)*smooth((1-k)/.12));
+    g.addColorStop(0,'#000');g.addColorStop(.5,'rgb('+v+','+v+','+v+')');g.addColorStop(1,'#000');
+    c.fillStyle=g;c.fillRect(0,y,w,1);
+  }
+});
+for(let i=0;i<2;i++){
+  const wisps=texture(128,256,(c,w,h)=>{
+    for(let j=0;j<2;j++)for(let y=0;y<h;y+=2){
+      const a=2*PI*y/h+i*2+j*2.6,x=w*(.36+.28*j)+13*Math.sin(a)+7*Math.sin(2*a+i),r=9+5*Math.sin(a+j*2);
+      for(const wrap of [-h,0,h]){
+        const g=c.createRadialGradient(x,y+wrap,0,x,y+wrap,r);
+        g.addColorStop(0,'rgba(238,232,226,.13)');g.addColorStop(1,'rgba(238,232,226,0)');
+        c.fillStyle=g;c.fillRect(x-r,y+wrap-r,2*r,2*r);
+      }
+    }
+  });
+  wisps.wrapT=T.RepeatWrapping;
+  const m=plane(steam,wisps,0,.34,.02*i,.42,.73,false,true);
+  Object.assign(m.material,{alphaMap:steamMask,blending:T.AdditiveBlending,depthWrite:false});
+}
 
 // Bang Jali, the regular at the night watch post.
 const skinTone=0xc47a50,skinWarm=0xa65336,ink=0x221722,shirt=0x292732;

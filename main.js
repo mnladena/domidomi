@@ -28,6 +28,13 @@ const jaliLines={
   losingFight:['Buset, berat juga tangan lu!', 'Bentar, gue tarik napas dulu!'],
   out:['Gue udah abis, lu masih milih aje!', 'Lah, lu maen gaple apa koleksi kartu?', 'Kagak usah dikipasin, Bang. Kartunye udah adem!'],
   blocked:['Tuh, gue palang! Mau lewat mane lu?', 'Banyak amat titik lu. Jualan pulsa, ye?', 'Mentok, kan? Makanye, belajar ngitung!'],
+  coffee:['Eh, kopi gue jangan disenggol!','Awas tumpah! Itu kopi terakhir, tau!','Masih panas tuh. Jangan dipegang-pegang!'],
+  dark:['Woi, gelap! Nyalain lagi!','Lah, kok dimatiin? Lu mau ngintip kartu gue, ye?'],
+  lit:['Nah, gitu dong. Terang!','Udah, jangan dimaenin terus. Nanti rusak!'],
+  drum:['Jangan dipukul! Dikira ada maling!','Tuh, warga pada bangun, dah!'],
+  board:['Papan RT itu, Bang! Jangan digoyang!','Miring dah papannye. Lu yang benerin, ye!'],
+  stock:['Kartunye udah gue kocok. Jangan diintip!','Eh, tangannye! Belom waktunye ngambil!'],
+  jali:['Apaan colek-colek?','Muke gue bukan tombol!','Sekali lagi colek, gue balik nih meja!'],
   grumble:['Hoki doang lu!','Baru atu ronde, jangan belagu!','Kartu gue jelek amat, sumpeh.'],
   ko:['Pukulan lu mah bikin geli aje!', 'Lah, baru mulai ronda udah molor!', 'Bangun, Bang! Belom waktunye sahur!']
 };
@@ -193,7 +200,7 @@ function leaveTitle(next){
   after=next;
 }
 function startTalk(){
-  mode='talk';after=null;$('title').hidden=true;$('talk').hidden=false;
+  clearQuip();mode='talk';after=null;$('title').hidden=true;$('talk').hidden=false;
   chat=chats[Math.floor(Math.random()*chats.length)];speak(0);
 }
 function speak(i){
@@ -340,7 +347,12 @@ function combat(){
   else promptText('PUKUL!');
 }
 for(const id of ['punch','block','left','right'])$(id).onpointerdown=e=>{e.preventDefault();input(id)};
-canvas.onpointerdown=e=>input(e.button===2?'block':'punch');
+canvas.onpointerdown=e=>mode==='fight'?input(e.button===2?'block':'punch'):poke(e.clientX,e.clientY);
+$('title').querySelector('img').onclick=e=>{
+  sfx.drop(0,1,false);shake=.03;
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    e.target.animate([{transform:'translateY(-7%) rotate(-5deg) scale(1.06)'},{transform:'translateY(2%) rotate(1.5deg)',offset:.45},{transform:'none'}],420);
+};
 canvas.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{
   if(e.repeat)return;
@@ -354,6 +366,7 @@ addEventListener('keydown',e=>{
 addEventListener('pointermove',e=>{
   if(drag)return;
   lookX=2*e.clientX/innerWidth-1;lookY=2*e.clientY/innerHeight-1;
+  canvas.style.cursor=e.target===canvas&&toyAt(e.clientX,e.clientY)?'pointer':'';
 });
 addEventListener('resize',()=>{stopDrag();resize();framePost();positionButtons();if(tossTime<0)layoutTiles()});
 
@@ -407,10 +420,10 @@ function pose(dt){
   const portrait=clamp((.97-camera.aspect)*1.55);
   angleX=mix(angleX,lookX,1-Math.exp(-6*dt));angleY=mix(angleY,lookY,1-Math.exp(-6*dt));
   camera.fov=56+portrait*10+stand*3-(f?0:10)*smirk;
+  const onTitle=mode!=='title'?0:leaving?1-smooth((now-leaving)/.6):1,tall=camera.aspect<1.1;
   if(mode==='title'){
     // Keep Bang Jali clear of the logo: beside it, or below it on a tall screen.
-    const k=leaving?1-smooth((now-leaving)/.6):1,tall=camera.aspect<1.1;
-    camera.setViewOffset(innerWidth,innerHeight,tall?0:-.21*innerWidth*k,tall?-.27*innerHeight*k:0,innerWidth,innerHeight);
+    camera.setViewOffset(innerWidth,innerHeight,tall?0:-.21*innerWidth*onTitle,tall?-.27*innerHeight*onTitle:0,innerWidth,innerHeight);
   }else if(camera.view)camera.clearViewOffset();
   camera.updateProjectionMatrix();
   const jitter=()=>shake*(Math.random()-.5);
@@ -422,7 +435,9 @@ function pose(dt){
     1.22+.03*ha+.022*breathe+.24*stand-.15*bounce+.03*strike-.13*stun-topple*.95,-1.73+approach*(2.14-portrait*.51)+strike*.29-.15*recoil-topple*.64);
   body.rotation.x=.048+.12*bounce-.094*recoil+.15*stun-topple*1.52;
   body.rotation.y=f?-.22*winding*f.arm:.063*Math.sin(now*1.36);
-  head.rotation.set(.048-.202*ha-.093*smirk+.047*angry+.027*breathe-.23*recoil+.37*stun,-.07*angleX+.089*smirk,
+  head.rotation.set(.048-.202*ha-.093*smirk+.047*angry+.027*breathe-.23*recoil+.37*stun+onTitle*.14*angleY,
+    // On the title screen his face follows the pointer.
+    -.07*angleX+onTitle*.5*(angleX-(tall?0:.42))+.089*smirk,
     -.06+.049*Math.sin(now*1.45)+.04*angry*Math.sin(now*33)+.174*stun+.197*smirk+.056*ha);
   eyes.forEach((eye,i)=>{
     const d=i?1:-1;
@@ -489,6 +504,7 @@ function pose(dt){
   drawDrag();
   showHands();
   light.intensity=4.3+.27*Math.sin(now*13)+angry*1.4;
+  animateToys(dt);
   sparks.forEach((s,i)=>{s.position.y+=dt*.05*Math.cos(i+now);s.scale.setScalar(.006+.005*Math.sin(i+now*1.6))});
   shake*=Math.exp(-9*dt);flash*=Math.exp(-7*dt);
   $('flash').style.background=flash>.004?'rgba('+hitColor+','+flash+')':'none';

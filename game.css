@@ -117,6 +117,10 @@ body.reading #hand{pointer-events:none}
 #title #learn{margin-top:.75em;font-size:1em;width:min(100%,16.25em);background:#101321ef;border-color:#eab563;color:var(--cream)}
 #title button:hover{filter:brightness(1.16)}
 #title button:active{transform:translateY(3px)}
+/* Taps between the buttons reach the scene behind the title. */
+#title{pointer-events:none}
+#title img,#title button{pointer-events:auto;cursor:pointer}
+body.titled #banter{z-index:5;left:calc(71% + 15vh);max-width:min(15em,27vw - 15vh)}
 #title.leaving{opacity:0;transform:translateY(-6%);pointer-events:none}
 body.titled header,body.titled #prompt,body.titled #report{display:none}
 @keyframes deal{from{transform:translateY(-30%) rotate(-9deg);opacity:0}}
@@ -126,6 +130,8 @@ body.titled header,body.titled #prompt,body.titled #report{display:none}
   #title img{width:min(76vw,34vh)}
   #title #learn{width:min(66%,12.5em)}
   #title p{margin:.7em 0 auto}
+  body.titled #banter{top:auto;bottom:57.5%;left:auto;right:3%;max-width:62%}
+  body:has(#banter:not([hidden])) #title p{visibility:hidden}
 }
 @media(max-aspect-ratio:9/10){#talk{bottom:12%}}
 @media(max-height:540px){#talk{bottom:4%}#talk p{min-height:1.3em}#title p{margin:.4em 0 .6em}#title img{width:min(100%,56vh)}}

@@ -6,6 +6,8 @@ Main gaple berdua melawan Bang Jali di pos ronda. Kalau kamu jadi juara, siap-si
 
 ![Gaple melawan Bang Jali di pos ronda](preview/meja.png)
 
+Barang di pos ronda bisa disentuh, dari layar judul sampai saat main: kopi, lampu, lentera, kentongan, papan, tumpukan kartu, bahkan muka Bang Jali. Kalau tidak punya kartu yang cocok, menyentuh tumpukan sama dengan menekan **AMBIL KARTU**.
+
 ## Mulai bermain
 
 Unduh dan ekstrak repositori ini, lalu buka **index.html** di browser yang mendukung WebGL. Game bisa dimainkan secara offline. Klik, ketuk, atau tekan tombol untuk mengaktifkan suara.
