@@ -41,7 +41,7 @@ Kadang ada kejadian aneh di tengah permainan. Paling banyak satu tiap permainan,
 
 | Kucing berantem | Tamu tengah malam | Meteor |
 | --- | --- | --- |
-| ![Dua kucing berantem di atas meja sampai kartu berhamburan](preview/kucing.png) | ![Pocong datang dan menaruh kartu di meja](preview/pocong.png) | ![Meteor jatuh di belakang pos ronda](preview/meteor.png) |
+| ![Dua kucing berantem di atas meja sampai kartu berhamburan](preview/kucing.png) | ![Pocong berdiri di samping Bang Jali yang ketakutan](preview/pocong.png) | ![Meteor jatuh di belakang pos ronda](preview/meteor.png) |
 
 ![Bang Jali membalik meja sampai kartu dan lentera beterbangan](preview/balik-meja.png)
 

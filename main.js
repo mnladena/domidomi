@@ -482,6 +482,10 @@ function pose(dt){
     1.22+.03*ha+.022*breathe+.24*stand-.15*bounce+.03*strike-.13*stun-topple*.95,-1.73+approach*(2.14-portrait*.51)+strike*.29-.15*recoil-topple*.64);
   body.rotation.x=.048+.12*bounce-.094*recoil+.15*stun-topple*1.52;
   body.rotation.y=f?-.22*winding*f.arm:.063*Math.sin(now*1.36);
+  if(calm){
+    // The shoulders follow the head, and a fright knocks him back.
+    body.rotation.y+=.2*gaze.a;body.rotation.x-=.11*jolt.a+.05*fear;foe.position.z-=.09*jolt.a+.04*fear;foe.position.y+=.03*jolt.a;
+  }
   head.rotation.set(.048-.202*ha-.093*smirk+.047*cross+.027*breathe-.23*recoil+.37*stun+onTitle*(1-stare)*.14*angleY+(mode==='cards'?.05*(1-stare):0)-.19*stare,
     // On the title screen his face follows the pointer.
     (1-stare)*(-.07*angleX+onTitle*.5*(angleX-(tall?0:.42)))+.089*smirk,
