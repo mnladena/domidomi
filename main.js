@@ -37,7 +37,8 @@ const jaliLines={
   board:['Papan RT itu, Bang! Jangan digoyang!','Miring dah papannye. Lu yang benerin, ye!'],
   stock:['Kartunye udah gue kocok. Jangan diintip!','Eh, tangannye! Belom waktunye ngambil!'],
   jali:['Apaan colek-colek?','Muke gue bukan tombol!','Ade apa di muke gue? Nasi?'],
-  mad:['Woi! Tangan lu bisa diem kagak?!','Gue udah sabar dari tadi, ye!','Sekali lagi, gue balik nih meja!','Lu mau maen apa mau ngacak-ngacak?!'],
+  mad:['Woi! Tangan lu bisa diem kagak?!','Gue udah sabar dari tadi, ye!','Colek lagi, gue sita kopi lu!','Lu mau maen apa mau ngacak-ngacak?!'],
+  final:['Sekali lagi lu colek, gue balik nih meja!','Awas! Sekali lagi, meja ini melayang!'],
   waiting:['Woi, jalan! Keburu subuh, nih!','Lu mikir apa tidur? Buruan!','Lama amat! Kopi gue ampe dingin!','Giliran lu, Bang! Jangan bengong aje!','Nungguin lu kayak nungguin kereta!'],
   grumble:['Hoki doang lu!','Baru atu ronde, jangan belagu!','Kartu gue jelek amat, sumpeh.'],
   ko:['Pukulan lu mah bikin geli aje!', 'Lah, baru mulai ronda udah molor!', 'Bangun, Bang! Belom waktunye sahur!']
@@ -242,7 +243,7 @@ $('home').onclick=()=>{
 $('learn').onclick=()=>leaveTitle(()=>{reset();tutorial(0)});
 $('start').onclick=()=>leaveTitle(startTalk);
 function reset(){
-  clearQuip();laughAt=-10;sfx.reset();
+  clearQuip();laughAt=-10;fed=0;sfx.reset();
   s=newGame();mode='cards';after=null;sel=null;myTurn=false;fight=null;shake=flash=0;
   $('end').hidden=$('combat').hidden=$('title').hidden=$('talk').hidden=true;$('help').hidden=false;
   document.body.classList.remove('fighting','warning','titled');
@@ -254,12 +255,13 @@ function startRound(){
   $('end').hidden=true;$('help').hidden=false;
   resetTable();say(s.message);nextStep();
 }
-function rage(){
+function rage(words='“CURANG KAMU!”'){
+  stopDrag();clearTargets();sel=null;
   clearQuip();laughAt=-10;
   $('help').hidden=$('end').hidden=true;mode='rage';rageAt=now;myTurn=false;after=null;
   shake=.04;
   $('hand').replaceChildren();$('actions').replaceChildren();say('');
-  promptText('“CURANG KAMU!”','');sfx.sceneLevel(true);sfx.music(null);sfx.play('knock',.94,.64);
+  promptText(words,'');sfx.sceneLevel(true);sfx.music(null);sfx.play('knock',.94,.64);
 }
 function startFight(){
   mode='fight';fight={hp:[100,100],attack:now+2.8,arm:1,punchAt:-10,blockAt:-10,dodgeAt:-10,
@@ -293,7 +295,7 @@ function endRound(){
     title:first===0?(done?'KAMU JUARA!':'KAMU MENANG'):NAMES[first]+(done?' JUARA':' MENANG'),
     body:'<div class="scores">'+rows+'</div><p>'+(done?'Titik paling sedikit jadi juara.':'Berakhir saat ada yang mencapai '+LIMIT+' titik. Paling sedikit menang.')+'</p>',
     button:!done?'RONDE BERIKUTNYA':first===0?'LANJUT':'MAIN LAGI',
-    next:!done?startRound:first===0?rage:reset});
+    next:!done?startRound:first===0?()=>rage():reset});
 }
 // Result of the fist fight.
 function finish(win){

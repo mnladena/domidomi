@@ -170,8 +170,14 @@ function showHands(){
   grip.root.visible=rivalGrip.root.visible=rivalLeft.root.visible=support.root.visible=false;
   sleeve.visible=leftSleeve.visible=handShadow.visible=false;
   arms.forEach(a=>a.hand.visible=true);
-  if(mode!=='cards'&&!seated()&&!(mode==='end'&&!fight))return;
+  const flipping=mode==='rage'&&rack.visible;
+  if(mode!=='cards'&&!seated()&&!flipping&&!(mode==='end'&&!fight))return;
   camera.updateMatrixWorld();body.updateWorldMatrix(true,true);
+  if(flipping){
+    // The match can break off with cards still in the player's hand.
+    if(handModels.length){holdFan(support,handModels,true);playerArm(support,leftSleeve,-1)}
+    return;
+  }
   const moving=!!drag||!!motion;
   const mine=!!drag||!!motion?.mine;
   const joining=motion?.draw&&motion.o.held?motion.o.m:null;

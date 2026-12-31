@@ -36,6 +36,20 @@ function toyAt(x,y){
   return found;
 }
 let pokes=0,lastPoke=-9;
+// Keep touching Bang Jali during a match and, after six to nine touches, he turns
+// the table over. The touch before that earns a warning. Six quiet seconds calm him.
+let fed=0,fedAt=-9,patience=6;
+function provoke(){
+  if(!fed||now-fedAt>6){fed=0;patience=6+Math.floor(Math.random()*4)}
+  fedAt=now;
+  if(fed===patience-1){
+    // Leave time to read the warning, and let a card in the air land first.
+    if(!motion&&now-rantAt>.8)rage('“GUE BILANG JANGAN COLEK!”');
+    return true;
+  }
+  if(++fed<patience-1)return false;
+  rant('final');return true;
+}
 function poke(x,y){
   const name=toyAt(x,y);
   if(!name)return;
@@ -46,6 +60,7 @@ function poke(x,y){
   toy.sound(pan);
   if('on' in toy)toy.on=1-toy.on;
   if(mode==='talk')return;
+  if(name==='jali'&&mode==='cards'&&s.phase==='play'&&provoke())return;
   // Now and then he snaps, and always at the third poke in a row.
   pokes=now-lastPoke<4?pokes+1:1;lastPoke=now;
   if(now-rantAt>3&&(pokes>=3||Math.random()<.25)){pokes=0;rant('mad')}

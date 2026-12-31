@@ -35,7 +35,7 @@ Aturan mengikuti [Pagat](https://www.pagat.com/domino/line/gaple.html) dan [pand
 | Elak | A atau D, panah kiri atau kanan | ELAK |
 | Suara | M atau ikon pengeras suara | Ikon pengeras suara |
 
-Pilihan suara tersimpan di browser. Bang Jali nyeletuk dengan logat Betawi lewat balon teks saat hampir menang atau terdesak, lalu tertawa dan mengejek kalau menang. Kalau kamu kelamaan mikir atau iseng menyentuh barang terus, dia menatapmu sambil marah-marah dan menggebrak meja.
+Pilihan suara tersimpan di browser. Bang Jali nyeletuk dengan logat Betawi lewat balon teks saat hampir menang atau terdesak, lalu tertawa dan mengejek kalau menang. Kalau kamu kelamaan mikir atau iseng menyentuh barang terus, dia menatapmu sambil marah-marah dan menggebrak meja. Kalau mukanya disentuh terus saat main, dia membalik meja dan duel langsung dimulai.
 
 ## Pengembangan
 
