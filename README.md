@@ -37,6 +37,8 @@ Aturan mengikuti [Pagat](https://www.pagat.com/domino/line/gaple.html) dan [pand
 
 Pilihan suara tersimpan di browser. Bang Jali nyeletuk dengan logat Betawi lewat balon teks saat hampir menang atau terdesak, lalu tertawa dan mengejek kalau menang. Kalau kamu kelamaan mikir atau iseng menyentuh barang terus, dia menatapmu sambil marah-marah dan menggebrak meja. Kalau mukanya disentuh terus saat main, dia membalik meja dan duel langsung dimulai.
 
+![Bang Jali membalik meja sampai kartu dan lentera beterbangan](preview/balik-meja.png)
+
 ## Pengembangan
 
 Jalankan `node selfcheck.js` untuk menguji aturan gaple. Game tidak memerlukan proses build. Kode 3D, fisika, font, dan lisensi masing-masing tersedia di `vendor/`. Model tangan dari WebXR Input Profiles ada di `assets/hand.js`. Efek suara dikemas dalam `assets/sounds.js` dan diputar oleh `sound.js` melalui Web Audio. Musik gambang di layar judul, keroncong di meja, dan silat saat duel disusun oleh kode di `music.js`, tanpa berkas rekaman.
