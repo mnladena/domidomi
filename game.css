@@ -29,9 +29,17 @@ strong:before{content:'';width:.54em;height:.54em;transform:rotate(45deg);backgr
 #round small{font-size:.72em;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:.2em}
 button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;letter-spacing:.04em}
 button:focus-visible{outline:3px solid var(--gold)}
-#help,#audioToggle,#actions button,#guide button,#end button,#combat button{background:#101321ef;border:2px solid #eab563;color:var(--cream);min-height:2.15em;padding:.28em .92em;box-shadow:0 3px #100919;border-radius:5px}
-#help{left:3%}
-#help,#audioToggle{position:absolute;bottom:3.2%;width:2.15em;padding:0;border-radius:50%;font-size:1.12em}
+#home,#help,#audioToggle,#actions button,#guide button,#end button,#combat button{background:#101321ef;border:2px solid #eab563;color:var(--cream);min-height:2.15em;padding:.28em .92em;box-shadow:0 3px #100919;border-radius:5px}
+#home{left:3%;z-index:6;display:grid;place-items:center}
+#home svg{width:1.18em;height:1.18em}
+#home span{display:none;font-size:.86em;white-space:nowrap}
+/* The first tap asks, the second one leaves the match. */
+#home.sure{width:auto;padding:0 .9em;border-radius:5px;background:var(--gold);border-color:#ffe39b;color:#1d1420}
+#home.sure svg{display:none}
+#home.sure span{display:block}
+body.titled #home,body.reading #home{display:none}
+#help{left:calc(3% + 2.65em)}
+#home,#help,#audioToggle{position:absolute;bottom:3.2%;width:2.15em;padding:0;border-radius:50%;font-size:1.12em}
 #actions,#prompt,#guide,#report,#combat{position:absolute;left:50%;transform:translate(-50%);z-index:1}
 #prompt{bottom:29.5%;pointer-events:none;white-space:nowrap;text-shadow:0 2px 4px #000,0 1px 8px #090917}
 #prompt .label{display:flex;align-items:center;justify-content:center;gap:.6em;letter-spacing:.088em;font-size:1.03em;color:var(--gold)}
@@ -54,7 +62,7 @@ body.reading #banter{display:none}
 body:has(#actions:not(:empty)) #prompt{bottom:29%}
 body:has(#actions:not(:empty)) #prompt small{display:none}
 #actions button,#combat #punch,#guide .primary,#end button{background:var(--gold);border-color:#ffe39b;color:#1d1420;white-space:nowrap}
-#actions button:hover,#guide button:hover,#combat button:hover,#help:hover,#end button:hover{filter:brightness(1.16)}
+#actions button:hover,#guide button:hover,#combat button:hover,#home:hover,#help:hover,#end button:hover{filter:brightness(1.16)}
 #hand button{position:absolute;padding:0}
 #hand button:disabled{cursor:default}
 #hand button:enabled{cursor:grab}
@@ -94,7 +102,7 @@ body.reading #hand{pointer-events:none}
   #enemy .name{letter-spacing:.012em}
   #round{min-width:3.4em}
   .name small{display:none}
-  #help,#audioToggle{bottom:1.6%}
+  #home,#help,#audioToggle{bottom:1.6%}
   body.fighting #help{bottom:14%}
   #prompt{bottom:27%}
   #actions{left:19%;font-size:min(4vw,1em)}
@@ -148,7 +156,7 @@ body.titled header,body.titled #prompt,body.titled #report{display:none}
 #audioToggle svg{width:1.18em;height:1.18em}
 #audioToggle[aria-pressed=true] .off,#audioToggle[aria-pressed=false] .on{display:none}
 #audioToggle[aria-pressed=false]{color:#ff9d70}
-body:has(#combat:not([hidden])) #audioToggle{bottom:calc(4% + 4.2em)}
+body:has(#combat:not([hidden])) :is(#home,#audioToggle){bottom:calc(4% + 4.2em)}
 #end.mocking{background:linear-gradient(transparent 27%,#120c1acf 57%,#0d0918f5);align-content:end;padding:0 1em max(6vh,1.4em);pointer-events:auto}
 #end.mocking h1{font-size:clamp(36px,7.5vmin,90px);margin:.12em}
 #end.mocking p{font-family:'Segoe UI',sans-serif;font-size:.82em;margin:0 0 1.2em}

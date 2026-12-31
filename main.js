@@ -11,13 +11,15 @@ const guide=[
 let s,mode,now=0,until=0,after=null,myTurn=false,sel=null,page=-1,noticeUntil=0;
 let rageAt=0,fight,shake=0,flash=0,hitColor='',lookX=0,lookY=0,angleX=0,angleY=0;
 let laughAt=-10,quipUntil=0;
+// Bang Jali's temper: when he last lost it, and how cross he is or how hard he stares.
+let rantAt=-9,idleAt=0,irk=0,stare=0,spokenUntil=0;
 // Small talk before the first deal. One of these is picked each time; Bang Jali speaks first.
 const chats=[
   ['Eh, ada lu! Belom tidur, Bang?','Belom. Kebagian jaga ronda malem ini.','Pas bener. Gaple, yuk! Kartunye udah gue kocok.','Boleh. Tapi jangan ngambek kalo kalah, ye.','Gue? Ngambek? Kagak pernah! Meja aje yang suka kebalik sendiri.'],
   ['Kopi ada, kartu ada. Lawannye yang kagak ada.','Nih, gue udah dateng.','Lu? Kemaren aje lu kalah ampe minta pulang!','Itu kemaren. Sekarang beda cerita.','Ya udah, duduk! Yang kalah beliin gorengan, ye.'],
   ['Sepi amat malem ini. Maling aje pada libur.','Mending kite main gaple, Bang Jali.','Nah, itu baru omongan! Tapi gue kagak maen pelan, ye.','Bagus. Gue juga kagak.','Belagu bener. Sini, gue bagi kartunye!']
 ];
-let chat,line=0,spokeAt=-9;
+let chat,line=0;
 const jaliLines={
   ahead:['Dua lagi, nih. Siapin kopinye!', 'Nah, tinggal dua. Lu siap kalah?', 'Dua lagi, Bang! Jangan ngambek, ye.'],
   behind:['Lah, kartu lu tinggal dua?', 'Waduh, gue kudu puter otak nih.', 'Buset, cepet amat lu!'],
@@ -34,7 +36,9 @@ const jaliLines={
   drum:['Jangan dipukul! Dikira ada maling!','Tuh, warga pada bangun, dah!'],
   board:['Papan RT itu, Bang! Jangan digoyang!','Miring dah papannye. Lu yang benerin, ye!'],
   stock:['Kartunye udah gue kocok. Jangan diintip!','Eh, tangannye! Belom waktunye ngambil!'],
-  jali:['Apaan colek-colek?','Muke gue bukan tombol!','Sekali lagi colek, gue balik nih meja!'],
+  jali:['Apaan colek-colek?','Muke gue bukan tombol!','Ade apa di muke gue? Nasi?'],
+  mad:['Woi! Tangan lu bisa diem kagak?!','Gue udah sabar dari tadi, ye!','Sekali lagi, gue balik nih meja!','Lu mau maen apa mau ngacak-ngacak?!'],
+  waiting:['Woi, jalan! Keburu subuh, nih!','Lu mikir apa tidur? Buruan!','Lama amat! Kopi gue ampe dingin!','Giliran lu, Bang! Jangan bengong aje!','Nungguin lu kayak nungguin kereta!'],
   grumble:['Hoki doang lu!','Baru atu ronde, jangan belagu!','Kartu gue jelek amat, sumpeh.'],
   ko:['Pukulan lu mah bikin geli aje!', 'Lah, baru mulai ronda udah molor!', 'Bangun, Bang! Belom waktunye sahur!']
 };
@@ -48,11 +52,17 @@ function clearQuip(){
   quipUntil=0;
   $('banter').hidden=true;
 }
-function quip(key){
-  if(now<quipUntil+.4&&quipUntil)return;
+function quip(key,force=false){
+  if(!force&&now<quipUntil+.4&&quipUntil)return;
   $('banter').textContent='“'+jaliLine(key)+'”';
   $('banter').hidden=false;
-  quipUntil=now+2.55;
+  quipUntil=now+2.55;spokenUntil=now+1.5;
+}
+// Lose his temper: shout and slap the table twice, so the cards jump.
+function rant(key){
+  quip(key,true);rantAt=now;
+  for(const at of slaps)sfx.play('slam',.6,.8,-.14,at);
+  slam={at:now+slaps[1],x:-.5,z:-.9};
 }
 function cardQuip(){
   if(s.phase!=='play')return clearQuip();
@@ -153,7 +163,7 @@ function nextStep(){
   if(s.turn)return waitFor(.7,()=>{
     const mv=aiMove(s);if(mv)place(mv);else stuckTurn();
   });
-  myTurn=true;renderCards();
+  myTurn=true;idleAt=now;renderCards();
 }
 function stuckTurn(){
   if(!draw(s))return passTurn();
@@ -190,7 +200,7 @@ let leaving=0;
 function showTitle(){
   mode='title';after=null;myTurn=false;leaving=0;sfx.music('title');
   $('hand').replaceChildren();$('actions').replaceChildren();promptText();say('');
-  $('title').hidden=false;$('help').hidden=true;document.body.classList.add('titled');
+  $('title').classList.remove('leaving');$('title').hidden=false;$('help').hidden=true;document.body.classList.add('titled');
   $('start').focus({preventScroll:true});
 }
 function seated(){return mode==='title'||mode==='talk'}
@@ -206,7 +216,7 @@ function startTalk(){
 function speak(i){
   if(i>=chat.length)return endTalk();
   const mine=i%2;
-  line=i;spokeAt=mine?-9:now;
+  line=i;spokenUntil=mine?0:now+chat[i].length*.045;
   $('talk').classList.toggle('mine',!!mine);
   $('talk').querySelector('strong').textContent=NAMES[mine?0:JALI];
   const p=$('talk').querySelector('p');p.textContent=chat[i];
@@ -220,6 +230,15 @@ function endTalk(){
   reset();if(!seen)tutorial(0);
 }
 $('talk').onclick=e=>e.target.id==='hush'?endTalk():speak(line+1);
+let sureTimer;
+$('home').onclick=()=>{
+  clearTimeout(sureTimer);
+  if($('home').classList.toggle('sure')){
+    sureTimer=setTimeout(()=>$('home').classList.remove('sure'),2600);
+    return sfx.play('tap',.4,1.3);
+  }
+  reset();showTitle();
+};
 $('learn').onclick=()=>leaveTitle(()=>{reset();tutorial(0)});
 $('start').onclick=()=>leaveTitle(startTalk);
 function reset(){
@@ -363,6 +382,7 @@ addEventListener('keydown',e=>{
   if(key&&mode==='fight'){e.preventDefault();input(key)}
   if(mode==='cards'&&!drag&&e.code.startsWith('Digit'))$('hand').children[Number(e.key)-1]?.click();
 });
+for(const type of ['pointerdown','keydown'])addEventListener(type,()=>idleAt=now,true);
 addEventListener('pointermove',e=>{
   if(drag)return;
   lookX=2*e.clientX/innerWidth-1;lookY=2*e.clientY/innerHeight-1;
@@ -394,6 +414,9 @@ function advance(){
   // The turn passes in the rules as soon as a card leaves the hand. On the table
   // it still belongs to whoever is putting that card down.
   const acting=motion?(motion.mine?0:JALI):s.phase==='play'?s.turn:-1;
+  if(drag)idleAt=now;
+  // Twelve seconds without a move and he starts nagging, then again every nine.
+  if(myTurn&&now-idleAt>12){rant('waiting');idleAt=now-3}
   if(myTurn){
     const desc=drag?.moved?(drag.stack?'Lepas untuk menumpuk':drag.target?'Lepaskan kartu':'Seret ke penanda'):
       !legalMoves(s).length?'Tidak ada kartu cocok':sel!==null?'Pilih ujung':
@@ -418,6 +441,14 @@ function pose(dt){
   const strike=f&&mode==='fight'?Math.max(winding*smooth((now-f.attack+.15)/.15),1-smooth((now-f.enemyHit)/.31)):0;
   const stun=f&&mode==='fight'?clamp((f.stun-now)*3):0;
   const portrait=clamp((.97-camera.aspect)*1.55);
+  // He looks up from his cards at whoever he is talking to.
+  const calm=mode==='cards'||seated(),ease=1-Math.exp(-11*dt);
+  irk=mix(irk,calm&&now-rantAt<2.7?1:0,ease);
+  stare=mix(stare,calm&&(mode==='talk'||now<quipUntil||now-rantAt<2.7)?1:0,ease);
+  const cross=Math.max(angry,irk);
+  // As champion he keeps pulling faces once he has made his dare.
+  const teasing=mocking&&!fight&&s.champion===JALI&&t>3.7;
+  const lick=teasing?smooth(Math.sin((t-3.7)*2.3)*2.2+.9):0;
   angleX=mix(angleX,lookX,1-Math.exp(-6*dt));angleY=mix(angleY,lookY,1-Math.exp(-6*dt));
   camera.fov=56+portrait*10+stand*3-(f?0:10)*smirk;
   const onTitle=mode!=='title'?0:leaving?1-smooth((now-leaving)/.6):1,tall=camera.aspect<1.1;
@@ -435,29 +466,33 @@ function pose(dt){
     1.22+.03*ha+.022*breathe+.24*stand-.15*bounce+.03*strike-.13*stun-topple*.95,-1.73+approach*(2.14-portrait*.51)+strike*.29-.15*recoil-topple*.64);
   body.rotation.x=.048+.12*bounce-.094*recoil+.15*stun-topple*1.52;
   body.rotation.y=f?-.22*winding*f.arm:.063*Math.sin(now*1.36);
-  head.rotation.set(.048-.202*ha-.093*smirk+.047*angry+.027*breathe-.23*recoil+.37*stun+onTitle*.14*angleY,
+  head.rotation.set(.048-.202*ha-.093*smirk+.047*cross+.027*breathe-.23*recoil+.37*stun+onTitle*(1-stare)*.14*angleY+(mode==='cards'?.05*(1-stare):0)-.19*stare,
     // On the title screen his face follows the pointer.
-    -.07*angleX+onTitle*.5*(angleX-(tall?0:.42))+.089*smirk,
-    -.06+.049*Math.sin(now*1.45)+.04*angry*Math.sin(now*33)+.174*stun+.197*smirk+.056*ha);
+    (1-stare)*(-.07*angleX+onTitle*.5*(angleX-(tall?0:.42)))+.089*smirk,
+    (-.06+.049*Math.sin(now*1.45))*(1-.7*stare)+.04*cross*Math.sin(now*33)+.174*stun+.197*smirk+.056*ha+.13*lick*Math.sin(now*9));
   eyes.forEach((eye,i)=>{
     const d=i?1:-1;
     laughEyes[i].visible=grinPose>.46||(!i&&smirk>.5);
     eye.visible=!laughEyes[i].visible;
-    eye.scale.y=(now%4.2<.105&&now>.1&&!angry?.08:1)*(1-.49*recoil-.31*smirk);
-    brows[i].rotation.z=d*(.277+.14*angry-(i?.46:.22)*smirk+.025*breathe);
+    eye.scale.y=(now%4.2<.105&&now>.1&&!cross?.08:1)*(1-.49*recoil-.31*smirk+.32*irk);
+    // Pupils drop to his cards while he plays and come up to meet the player.
+    const glance=mode==='cards'?1-stare:0;
+    eye.children[2].position.y=.007-.011*glance;eye.children[3].position.y=.02-.011*glance;
+    brows[i].rotation.z=d*(.277+.14*angry+.24*irk-(i?.46:.22)*smirk+.025*breathe)-d*(i?.16:0)*lick;
     brows[i].position.y=.074+(i?.06:.027)*smirk+.013*ha;
     whiskers[i].rotation.z=d*(.54*smirk+.094*ha);
     whiskers[i].position.y=-.197+.014*smirk;
   });
-  fury.visible=mode==='rage'&&elapsed<1.8;
-  fury.scale.setScalar(angry*(1.18+.22*Math.sin(now*21)));
-  eyeLight.color.set(angry>.4?0xffdbb7:0xffedcf);
+  fury.visible=mode==='rage'?elapsed<1.8:irk>.05;
+  fury.scale.setScalar(cross*(1.18+.22*Math.sin(now*21)));
+  eyeLight.color.set(cross>.4?0xffdbb7:0xffedcf);
   mouth.visible=smirk<.18;grin.visible=!mouth.visible;
-  // Talk for about as long as the line takes to say.
-  const speaking=mode==='talk'&&now-spokeAt<chat[line].length*.045;
-  mouth.scale.y=1+angry*.39+bounce*2+(speaking?1.5*Math.abs(Math.sin(now*13)*Math.sin(now*5.3)):0);
+  const speaking=calm&&now<spokenUntil;
+  mouth.scale.y=1+angry*.39+irk*.9+bounce*2+(speaking?(1.5+1.9*irk)*Math.abs(Math.sin(now*13)*Math.sin(now*5.3)):0);
   grin.scale.x=.62+.38*smirk;
-  const gape=ha+.23*grinPose;
+  const gape=ha+.23*grinPose+.3*lick;
+  tongueOut.visible=lick>.02;tongueOut.scale.set(.7+.3*lick,lick,1);
+  tongueOut.rotation.z=.2*lick*Math.sin(now*9+1);
   for(const part of [laughMouth,tongue]){
     part.scale.y=1+gape*.5;part.position.y=-.033*gape;
   }

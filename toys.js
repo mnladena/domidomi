@@ -35,6 +35,7 @@ function toyAt(x,y){
   }
   return found;
 }
+let pokes=0,lastPoke=-9;
 function poke(x,y){
   const name=toyAt(x,y);
   if(!name)return;
@@ -44,7 +45,11 @@ function poke(x,y){
   toy.at=now;toy.v+=toy.push*toy.rate*.12*(x<projectPoint(...toy.o.getWorldPosition(new T.Vector3()).toArray()).x?1:-1);
   toy.sound(pan);
   if('on' in toy)toy.on=1-toy.on;
-  if(mode!=='talk')quip(toy.on===0?'dark':toy.on?'lit':name);
+  if(mode==='talk')return;
+  // Now and then he snaps, and always at the third poke in a row.
+  pokes=now-lastPoke<4?pokes+1:1;lastPoke=now;
+  if(now-rantAt>3&&(pokes>=3||Math.random()<.25)){pokes=0;rant('mad')}
+  else quip(toy.on===0?'dark':toy.on?'lit':name);
 }
 function animateToys(dt){
   // Everything is back in place before the table can turn over.

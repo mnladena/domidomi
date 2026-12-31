@@ -8,6 +8,8 @@ const restPose=[[.3,.05,.2,.2,.2],[.3,.4,.2,.07],[.32,.45,.22,0],[.36,.5,.24,-.0
 const playPose=[[.596,.338,.724,.064,-.1],[.966,.693,.237,.082],[1.005,.753,.353,.25],[1.165,.7,.257,.135],[1.235,.708,.26,.138]];
 const openPose=[[.25,.1,.45,.05,-.1],[.55,.35,.15,.1],[.6,.38,.15,.03],[.7,.42,.15,-.04],[.8,.45,.18,-.12]];
 const handScale=5.2;
+// When Bang Jali's palm hits the table, in seconds after he loses his temper.
+const slaps=[.26,.6];
 // Express a posed hand in the frame used to place it: y leaves the card on the
 // thumb side (or the back of a resting hand), z runs along the wrist to the owner.
 function gripFrame(hand,pose,kind){
@@ -133,6 +135,10 @@ function restHand(g,mine){
     placeGrip(g,new T.Vector3(-.5,TABLE_Y+.1,g.restZ),up,new T.Vector3(-1,0,-.75),.72,1,sway);
   }
   shapeGrip(g,g.rest);clearGrip(g);
+  if(mine)return;
+  // Raised and brought down once for every slap on the table, clear of his cards.
+  const raise=Math.max(...slaps.map(at=>Math.sin(PI*clamp((now-rantAt-at+.24)/.25))));
+  g.root.position.y+=.24*raise;g.root.position.x-=.17*raise;
 }
 function restSpot(){
   return camera.aspect<1?{x:.84,y:.73,size:.46}:{x:.84,y:.76,size:.74};

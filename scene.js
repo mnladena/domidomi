@@ -280,6 +280,10 @@ for(let i=-3;i<=3;i++){
     x=>-.015+.094*x*x+.01*x+.004*((x-u)/.12)**2,u-.121,u+.121);
 }
 grin.visible=false;
+// Stuck out at the player when he is champion.
+const tongueOut=group(head,0,-.318,.421);tongueOut.visible=false;
+ball(tongueOut,lit(0xe35a58),0,-.072,.012,.066,.1,.026);
+ball(tongueOut,lit(0xb83f49),0,-.058,.034,.007,.068,.008);
 const fury=group(head,.429,.34,.34);
 const hot=lit(0xff3922);
 for(let i=0;i<4;i++){

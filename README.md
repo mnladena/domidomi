@@ -28,13 +28,14 @@ Aturan mengikuti [Pagat](https://www.pagat.com/domino/line/gaple.html) dan [pand
 | Aksi | Keyboard dan mouse | Layar sentuh |
 | --- | --- | --- |
 | Pilih kartu | Klik atau tekan 1 sampai 7 | Ketuk atau seret |
+| Kembali ke menu | Klik ikon rumah dua kali | Ketuk ikon rumah dua kali |
 | Buka petunjuk gaple | Klik **?** | Ketuk **?** |
 | Pukul | Klik kiri atau J | PUKUL |
 | Tangkis | Klik kanan atau Spasi | TANGKIS |
 | Elak | A atau D, panah kiri atau kanan | ELAK |
 | Suara | M atau ikon pengeras suara | Ikon pengeras suara |
 
-Pilihan suara tersimpan di browser. Bang Jali nyeletuk dengan logat Betawi lewat balon teks saat hampir menang atau terdesak, lalu tertawa dan mengejek kalau menang.
+Pilihan suara tersimpan di browser. Bang Jali nyeletuk dengan logat Betawi lewat balon teks saat hampir menang atau terdesak, lalu tertawa dan mengejek kalau menang. Kalau kamu kelamaan mikir atau iseng menyentuh barang terus, dia menatapmu sambil marah-marah dan menggebrak meja.
 
 ## Pengembangan
 
