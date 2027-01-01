@@ -36,11 +36,13 @@ const sfx=(()=>{
     }else{
       active.add(src);src.onended=()=>active.delete(src);
       src.start(ctx.currentTime+delay,offset,length+.035);
+      return src;
     }
   }
   // A card slapped flat on a wooden table: a sharp crack, the thump of the board
   // and a short knock from the wood.
   let low=0,phase=0;
+  const clamp01=v=>Math.max(0,Math.min(v,1));
   const synths={
     slam:[.42,(t,n,rate)=>{
       low+=(n-low)*.22;phase+=2*Math.PI*(82+120*Math.exp(-t*55))/rate;
@@ -53,6 +55,14 @@ const sfx=(()=>{
       return Math.tanh(1.6*(Math.sin(phase)+.6*open*Math.sin(2*phase)+.45*open*Math.sin(3*phase)+.1*n))*open**.6*.55;
     }],
     hiss:[.55,(t,n)=>{low+=(n-low)*.45;return (n-low)*Math.min(1,t*30)*Math.exp(-t*6)*.8}],
+    // Breathing in, the palate flutters. Breathing out is a soft whistle.
+    snore:[2.9,(t,n,rate)=>{
+      const k=clamp01(t/1.3),out=clamp01((t-1.65)/1.15);
+      low+=(n-low)*.16;phase+=2*Math.PI*(out?520-170*out:34+9*Math.sin(t*5))/rate;
+      const flutter=Math.max(0,Math.sin(phase))**3;
+      return k<1?Math.tanh(2.4*low*(.25+2.2*flutter)+.35*flutter*Math.sin(2*Math.PI*118*t))*Math.sin(Math.PI*k)**.7*.75:
+        (low*.5+.1*Math.sin(phase))*Math.sin(Math.PI*out);
+    }],
     // A distant impact that keeps rumbling.
     boom:[3.2,(t,n,rate)=>{
       low+=(n-low)*.018;phase+=2*Math.PI*(34+46*Math.exp(-t*5))/rate;

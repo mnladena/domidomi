@@ -587,43 +587,55 @@ let picked=-1;
 function displayHand(cards,moves,choosing){
   handModels.splice(0).forEach(freeTile);
   cards.forEach((t,i)=>{
-    const m=domino(t,true);rack.add(m);handModels.push(m);
+    const m=domino(t,true);rack.add(m);handModels.push(m);m.userData.tile=t;
     const enabled=moves===null||moves.some(mv=>mv.ti===i);
     m.userData.ready=moves!==null&&enabled;
     m.userData.front.material.color.set(enabled?0xffffff:0xb5aeb1);
     m.userData.base.material.color.set(choosing===i?0xffcb39:enabled?0xdbaa6d:0x544852);
   });
 }
+// More cards than this no longer read well in one fan, so the newest ones form a
+// second fan behind and above it. The cards shrink so that both fans stay clear of
+// the cards on the table.
+const FAN=10;
+// Height of the (front) fan. On a phone two rows also stay above the corner buttons.
+function fanHeight(n){return n<=FAN?fanY:camera.aspect<.6?.865:camera.aspect<1?.9:.918}
 function handLayout(i,n){
-  const w=Math.min(innerWidth*.125,innerHeight*.103),order=i-(n-1)*.5;
+  const two=n>FAN,back=two&&i>=FAN;
+  const w=two?Math.min(innerWidth*.105,innerHeight*(camera.aspect<1?.055:.066)):Math.min(innerWidth*.125,innerHeight*.103);
+  const row=two?Math.max(FAN,n-FAN):n,order=two?i-(back?FAN:0)-((back?n-FAN:FAN)-1)*.5:i-(n-1)*.5;
   // As held in one hand: cards overlap by about a third, spread at the top and
   // close up towards the palm. The left and middle pips of each stay readable.
-  const step=Math.min(w*.64,(innerWidth*(camera.aspect<1?.94:.62)-w*1.4)/(n-1||1));
+  // In two rows there is room to show nearly the whole card.
+  const step=Math.min(w*(two?.96:.64),(innerWidth*(camera.aspect<1?.94:.62)-w*1.4)/(row-1||1));
   // A long fan turns less per card, so its outer cards do not sink off the screen.
-  const turn=Math.min(.15,1.8*w/(step*(n-1||1))/(n-1||1)*2),a=order*turn;
-  return {x:innerWidth*.5+step/turn*Math.sin(a),y:innerHeight*fanY+step/turn*(1-Math.cos(a)),w,a,order};
+  const turn=Math.min(.15,(two?1.6:3.6)*w/(step*(row-1||1)**2)),a=order*turn;
+  return {x:innerWidth*.5+step/turn*Math.sin(a),y:innerHeight*fanHeight(n)-(back?w*2.09:0)+step/turn*(1-Math.cos(a)),w,a,order:order-(back?FAN*1.5:0)};
 }
+// Where each card is on the screen. Cards glide to their new place when the hand changes.
+const seats=new WeakMap();
 function animateHand(dt,time,sel){
-  const span=2*Math.tan(camera.fov*PI/360);
+  const span=2*Math.tan(camera.fov*PI/360),n=handModels.length,ease=1-Math.exp(-13*dt);
   handModels.forEach((m,i)=>{
-    const removed=drag?.moved&&i!==drag.ti;
-    const n=handModels.length;
-    const joined=motion?.draw&&motion.mine&&i<n-1;
-    const {x,y,w,a,order}=removed?handLayout(i-(i>drag.ti?1:0),n-1):handLayout(i,n);
+    // The gap of a dragged card closes, except when that would move cards between rows.
+    const removed=drag?.moved&&i!==drag.ti&&n<=FAN;
+    const goal=removed?handLayout(i-(i>drag.ti?1:0),n-1):handLayout(i,n),{tile}=m.userData;
+    const seat=seats.get(tile)??{...goal};seats.set(tile,seat);
+    for(const k in seat)seat[k]=mix(seat[k],goal[k],ease);
+    const {x,y,w,a,order}=seat;
     const up=sel===i||picked===i?1:m.userData.ready?.4:0;
     m.userData.lift=mix(m.userData.lift||0,up,1-Math.exp(-18*dt));
-    const closed=removed?smooth((time-drag.began)/.16):joined?smooth(motion.age/motion.hold):1;
-    const origin=removed?handLayout(i,n):joined?handLayout(i,n-1):{x,y,a};
     // All cards share one tilted plane and stack along it, the right one on top.
-    const top=innerHeight/2-mix(origin.y,y,closed)+w*.27*m.userData.lift;
+    const top=innerHeight/2-y+w*.27*m.userData.lift;
     const near=span*.72/innerHeight,z=.72+(top+innerHeight*(fanY-.5))*near*Math.tan(fanTilt)-order*w*2*near*cardThickness*1.2;
-    const s=span*z/innerHeight;
-    m.position.set((mix(origin.x,x,closed)-innerWidth/2)*s,top*s+.002*Math.sin(time*2),-z);
-    m.quaternion.setFromEuler(new T.Euler(-fanTilt,0,-PI/2-mix(origin.a,a,closed))).multiply(faceOut);
-    m.scale.setScalar(w*2*s);
+    const size=span*z/innerHeight;
+    m.position.set((x-innerWidth/2)*size,top*size+.002*Math.sin(time*2),-z);
+    m.quaternion.setFromEuler(new T.Euler(-fanTilt,0,-PI/2-a)).multiply(faceOut);
+    m.scale.setScalar(w*2*size);
   });
-  const {y}=handLayout(0,1),s=span*.72/innerHeight;
-  rack.userData.center=new T.Vector3(0,(innerHeight/2-y)*s,-.72);
+  // The hand holds the front fan at its middle.
+  const held=rack.userData.held=mix(rack.userData.held??fanY,fanHeight(n),ease);
+  rack.userData.center=new T.Vector3(0,(.5-held)*span*.72,-.72);
 }
 function framePost(){
   const portrait=clamp((.94-camera.aspect)*2.18);

@@ -17,7 +17,7 @@ Unduh dan ekstrak repositori ini, lalu buka **index.html** di browser yang mendu
 - Kamu lawan Bang Jali. Masing-masing mendapat tujuh kartu. Sisa 14 kartu jadi tumpukan ambil di meja.
 - Balak tertinggi membuka ronde pertama. Ronde berikutnya dibuka pemenang ronde sebelumnya dengan salah satu balaknya. Kalau tidak punya, balak tertinggi yang dibagikan membuka. Kalau tidak ada balak sama sekali, kartu dengan titik terbesar yang membuka.
 - Seret kartu ke penanda ujung yang cocok. Lepaskan tepat di atas titik yang cocok untuk menumpuk sebagian kartu. Kamu juga bisa mengetuk kartu lalu memilih ujung.
-- Tekan **AMBIL KARTU** jika tidak bisa menyambung. Kartu diambil dari tumpukan sampai dapat yang bisa dimainkan. Kalau tumpukan habis, tekan **PAS**. Dua kali pas berturut-turut berarti gaple.
+- Tekan **AMBIL KARTU** jika tidak bisa menyambung. Kartu diambil dari tumpukan sampai dapat yang bisa dimainkan. Lebih dari sepuluh kartu disusun dalam dua baris. Kalau tumpukan habis, tekan **PAS**. Dua kali pas berturut-turut berarti gaple.
 - Ronde dimenangkan pemain yang lebih dulu kehabisan kartu. Saat gaple, titik tersisa paling sedikit menang. Kalau seri, pemegang satu kartu terkecil yang menang.
 - Titik di kartu yang tersisa ditambahkan ke nilai tiap ronde. Permainan berakhir saat ada yang mencapai 30 titik, dan nilai paling kecil jadi juara.
 
@@ -35,13 +35,15 @@ Aturan mengikuti [Pagat](https://www.pagat.com/domino/line/gaple.html) dan [pand
 | Elak | A atau D, panah kiri atau kanan | ELAK |
 | Suara | M atau ikon pengeras suara | Ikon pengeras suara |
 
-Pilihan suara tersimpan di browser. Bang Jali nyeletuk dengan logat Betawi lewat balon teks saat hampir menang atau terdesak, lalu tertawa dan mengejek kalau menang. Kalau kamu kelamaan mikir atau iseng menyentuh barang terus, dia menatapmu sambil marah-marah dan menggebrak meja. Kalau mukanya disentuh terus saat main, dia membalik meja dan duel langsung dimulai.
+Pilihan suara tersimpan di browser. Bang Jali nyeletuk dengan logat Betawi lewat balon teks saat hampir menang atau terdesak, lalu tertawa dan mengejek kalau menang. Kalau kamu kelamaan mikir atau iseng menyentuh barang terus, dia menatapmu sambil marah-marah dan menggebrak meja. Kalau tetap didiamkan, dia ketiduran sampai ngorok. Dia juga berkomentar kalau kartu di tanganmu kebanyakan. Kalau mukanya disentuh terus saat main, dia membalik meja dan duel langsung dimulai.
 
 Kadang ada kejadian aneh di tengah permainan. Paling banyak satu tiap permainan, dan sering tidak ada sama sekali. Ada yang cuma lewat, ada yang membuat ronde diulang. Juara pun belum tentu sungguhan.
 
 | Kucing berantem | Tamu tengah malam | Meteor |
 | --- | --- | --- |
 | ![Dua kucing berantem di atas meja sampai kartu berhamburan](preview/kucing.png) | ![Pocong berdiri di samping Bang Jali yang ketakutan](preview/pocong.png) | ![Meteor jatuh di belakang pos ronda](preview/meteor.png) |
+
+![Bang Jali ketiduran saat pemain memegang lima belas kartu dalam dua baris](preview/tidur.png)
 
 ![Bang Jali membalik meja sampai kartu dan lentera beterbangan](preview/balik-meja.png)
 

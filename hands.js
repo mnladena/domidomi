@@ -102,6 +102,7 @@ function cardInWorld(model){
 }
 // The left hand carries the fan at its middle, near the bottom edge.
 function holdFan(g,cards,mine){
+  if(mine)cards=cards.slice(0,FAN);
   const a=cardInWorld(cards[(cards.length-1)>>1]),b=cardInWorld(cards[cards.length>>1]);
   const size=a.size,quat=a.quat.slerp(b.quat,.5),pos=a.pos.lerp(b.pos,.5);
   // A card raised by the pointer must not drag the hand up with it.

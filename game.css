@@ -107,6 +107,9 @@ body.reading #hand{pointer-events:none}
   #prompt{bottom:27%}
   #actions{left:19%;font-size:min(4vw,1em)}
 }
+/* A hand in two rows leaves no room between the cards and the table. */
+@media(min-aspect-ratio:1/1){body.crowded #prompt{left:15%;bottom:17%}}
+@media(max-aspect-ratio:1/1){body.crowded #prompt{bottom:var(--over)}}
 @media(max-height:540px){
   #guide{top:53%;width:min(85vw,34em);padding:.66em 1em}
   #guide p{font-size:13px;margin:.4em 0}

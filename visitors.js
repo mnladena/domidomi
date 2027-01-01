@@ -238,3 +238,18 @@ meteor.traverse(o=>{if(o.material)o.material.fog=false});
 // Cold sweat on Bang Jali's temple.
 const sweat=group(head,.335,.2,.36);sweat.visible=false;
 ball(sweat,lit(0x9fd8f5),0,0,0,.022,.03,.016);mesh(sweat,new T.ConeGeometry(.018,.045,10),lit(0x9fd8f5),0,.034,0);
+// Asleep: a bubble at his nose and letters drifting up from his head.
+const snot=group(head,.062,-.15,.46);snot.visible=false;
+const film=new T.MeshBasicMaterial({color:0xbfe9ff,transparent:true,opacity:.5,depthWrite:false});
+mesh(snot,new T.SphereGeometry(1,18,14),film,.5,-.75,.5);
+ball(snot,lit(0xffffff),.1,-.3,1.32,.16,.16,.08);
+const snores=(()=>{
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const x=c.getContext('2d');x.font='900 58px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.lineWidth=9;x.lineJoin='round';x.strokeStyle='#2a1a2b';x.fillStyle='#fff2ce';x.strokeText('Z',32,35);x.fillText('Z',32,35);
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+  return Array.from({length:3},()=>{
+    const z=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}));
+    z.visible=false;scene.add(z);return z;
+  });
+})();

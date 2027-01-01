@@ -13,6 +13,17 @@ let rageAt=0,fight,shake=0,flash=0,hitColor='',lookX=0,lookY=0,angleX=0,angleY=0
 let laughAt=-10,quipUntil=0;
 // Bang Jali's temper: when he last lost it, and how cross he is or how hard he stares.
 let rantAt=-9,idleAt=0,irk=0,stare=0,spokenUntil=0;
+// After three complaints nobody answers he dozes off and snores until the player moves.
+const BREATH=3.5;
+let nags=0,asleep=false,drowsy=0,snoreAt=0,snore;
+function doze(){
+  asleep=true;snoreAt=now+2;quip('doze',true);
+}
+function wake(){
+  asleep=false;snore?.stop();
+  if(mode==='cards'){quip('woken',true);startle(1.1);sfx.play('knock',.5,.9,-.1)}
+}
+function busy(){idleAt=now;nags=0}
 // Small talk before the first deal. One of these is picked each time; Bang Jali speaks first.
 const chats=[
   ['Eh, ada lu! Belom tidur, Bang?','Belom. Kebagian jaga ronda malem ini.','Pas bener. Gaple, yuk! Kartunye udah gue kocok.','Boleh. Tapi jangan ngambek kalo kalah, ye.','Gue? Ngambek? Kagak pernah! Meja aje yang suka kebalik sendiri.'],
@@ -46,6 +57,9 @@ const jaliLines={
   yours:['Giliran lu.'],
   mine:['Giliran gue, ye.'],
   final:['Sekali lagi lu colek, gue balik nih meja!','Awas! Sekali lagi, meja ini melayang!'],
+  many:['Banyak banget tuh kartu!','Banyak banget tuh kartu. Mau buka warung?','Buset, banyak banget tuh kartu! Muat kagak tangan lu?'],
+  doze:['Hoaaam... bangunin gue kalo udah jalan, ye.','Hoaaam... gue merem bentar, dah.'],
+  woken:['Hah?! Siape?! Ade maling?!','Eh! Gue kagak tidur! Cuma merem!','Buset, kaget gue! Udah jalan lu?'],
   waiting:['Woi, jalan! Keburu subuh, nih!','Lu mikir apa tidur? Buruan!','Lama amat! Kopi gue ampe dingin!','Giliran lu, Bang! Jangan bengong aje!','Nungguin lu kayak nungguin kereta!'],
   grumble:['Hoki doang lu!','Baru atu ronde, jangan belagu!','Kartu gue jelek amat, sumpeh.'],
   ko:['Pukulan lu mah bikin geli aje!', 'Lah, baru mulai ronda udah molor!', 'Bangun, Bang! Belom waktunye sahur!']
@@ -139,6 +153,10 @@ function positionButtons(){
     const {x,y,w,a}=handLayout(i,handModels.length);
     Object.assign(btn.style,{top:y-w*1.04+'px',left:x-w*.47+'px',width:w*.94+'px',height:w*2.08+'px',transform:'rotate('+a+'rad)'});
   });
+  // With two rows the prompt moves aside, or up above them on a tall screen.
+  const n=handModels.length,{y,w}=handLayout(n-1,n);
+  document.body.classList.toggle('crowded',n>FAN);
+  document.body.style.setProperty('--over',innerHeight-y+w*1.42+'px');
 }
 function renderCards(){
   stopDrag();clearTargets();
@@ -172,12 +190,15 @@ function nextStep(){
   if(s.turn)return waitFor(.7,()=>{
     const mv=aiMove(s);if(mv)place(mv);else stuckTurn();
   });
-  myTurn=true;idleAt=now;renderCards();
+  myTurn=true;busy();renderCards();
 }
 function stuckTurn(){
   if(!draw(s))return passTurn();
   const mine=s.turn===0;
   say(s.message);sfx.lift(mine?0:-.3);sfx.play('slide',.3,1.1,-.3,.2);
+  // He remarks on it at 11 cards, and again after every four more.
+  const extra=s.p[0].hand.length-FAN-1;
+  if(mine&&extra>=0&&extra%4===0)quip('many',true);
   // Keep drawing without another tap until a card fits or the pile is empty.
   waitFor(0,()=>!legalMoves(s).length&&s.reserve.length?stuckTurn():nextStep());
   until=now+takeStock(mine);
@@ -396,7 +417,7 @@ addEventListener('keydown',e=>{
   if(key&&mode==='fight'){e.preventDefault();input(key)}
   if(mode==='cards'&&!drag&&e.code.startsWith('Digit'))$('hand').children[Number(e.key)-1]?.click();
 });
-for(const type of ['pointerdown','keydown'])addEventListener(type,()=>idleAt=now,true);
+for(const type of ['pointerdown','keydown'])addEventListener(type,busy,true);
 addEventListener('pointermove',e=>{
   if(drag)return;
   lookX=2*e.clientX/innerWidth-1;lookY=2*e.clientY/innerHeight-1;
@@ -408,6 +429,8 @@ function advance(){
   if(quipUntil&&now>=quipUntil)$('banter').hidden=true;
   if(now>=noticeUntil&&$('report').textContent)$('report').textContent='';
   if(happening)runCues();
+  if(asleep&&(!myTurn||now-idleAt<1))wake();
+  if(asleep&&now>=snoreAt){snore=sfx.play('snore',.55,.95+Math.random()*.1,-.05);snoreAt+=BREATH}
   if(mode==='fight')return combat();
   if(mode==='knockout'){
     if(now-fight.ko>1.05)finish(fight.won);
@@ -432,7 +455,10 @@ function advance(){
   const acting=motion?(motion.mine?0:JALI):s.phase==='play'?s.turn:-1;
   if(drag)idleAt=now;
   // Twelve seconds without a move and he starts nagging, then again every nine.
-  if(myTurn&&now-idleAt>12){rant('waiting');idleAt=now-3}
+  if(myTurn&&!asleep&&now-idleAt>12){
+    if(++nags>3)doze();else rant('waiting');
+    idleAt=now-3;
+  }
   if(myTurn){
     const desc=drag?.moved?(drag.stack?'Lepas untuk menumpuk':drag.target?'Lepaskan kartu':'Seret ke penanda'):
       !legalMoves(s).length?'Tidak ada kartu cocok':sel!==null?'Pilih ujung':

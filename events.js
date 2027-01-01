@@ -137,12 +137,13 @@ function animateEvents(dt){
     h.yaw=talk*(cross?.17*Math.sin(t*9):.09*Math.sin(t*2.6));h.nod=talk*(cross?.03:.09*Math.sin(t*6.5));
   }
   // The eyes get there first and the head follows.
-  const [idleYaw,idleNod]=h?[h.yaw,h.nod]:idleLook(),yaw=gaze.follow(idleYaw,dt);
+  const [idleYaw,idleNod]=h?[h.yaw,h.nod]:asleep?[0,0]:idleLook(),yaw=gaze.follow(idleYaw,dt);
   const glance=clamp(glancing.follow((h?.eyes||0)+(idleYaw-yaw)*2.2+idleYaw*.6,dt),-1,1),kick=jolt.follow(0,dt),calm=mode==='cards'||mode==='talk';
   if(calm){
     head.rotation.y+=yaw+.007*fear*Math.sin(now*47);
     head.rotation.x+=nodding.follow(idleNod,dt)-.16*kick;head.rotation.z-=.13*yaw;
   }
+  animateSleep(dt);
   // Fright pulls his head in and away from whatever is on that side.
   head.position.set(calm?-.07*fear*clamp(yaw*2,0,1):0,.778-(calm?.035*fear:0),.06-(calm?.05*fear:0));
   eyes.forEach((eye,i)=>{
@@ -163,6 +164,29 @@ function animateEvents(dt){
     for(const l of [light,bulbLight])l.intensity*=dim;
     for(const g of [bulbGlow,lanternGlow])g.material.opacity*=dim;
   }
+}
+
+// His head sinks to one side, then rises and falls with each snore.
+function animateSleep(dt){
+  drowsy=mix(drowsy,asleep?1:0,1-Math.exp(-(asleep?1.6:12)*dt));
+  const on=drowsy>.01&&mode==='cards',k=on?drowsy:0,cycle=asleep?clamp((now-snoreAt+BREATH)/BREATH):0;
+  // In for the first part of the cycle, out for the rest.
+  const air=cycle<.4?smooth(cycle/.4):1-smooth((cycle-.47)/.38),out=clamp((cycle-.45)/.4);
+  snot.visible=asleep&&drowsy>.8&&cycle>.45;
+  snot.scale.setScalar(.012+.085*Math.sin(PI*out*.62)*(out<1?1:1-smooth((cycle-.85)/.15)));
+  const at=head.localToWorld(new T.Vector3(.3,.42,.1));
+  snores.forEach((z,i)=>{
+    const u=((now*.36+i/3)%1+1)%1;
+    z.visible=asleep&&drowsy>.7;
+    z.position.set(at.x+.1+.34*u+.05*Math.sin(u*9+i),at.y+.5*u,at.z+.1);
+    z.scale.setScalar(.09+.15*u);z.material.rotation=.25*Math.sin(u*7+i);
+    z.material.opacity=smooth(u*6)*(1-smooth((u-.7)/.3));
+  });
+  if(!k)return;
+  head.rotation.x+=k*(-.02-.1*air);head.rotation.z+=k*(.3+.03*air);head.rotation.y+=k*.1;
+  body.rotation.x-=.035*k*air;foe.position.y+=k*(.022*air-.03);
+  mouth.scale.y=mix(mouth.scale.y,1.3+2.4*air,k);
+  eyes.forEach((eye,i)=>{eye.scale.y=mix(eye.scale.y,.1,smooth(k*1.6));brows[i].position.y+=.022*k;brows[i].rotation.z-=(i?1:-1)*.3*k});
 }
 
 const furs=[0xdd7d2f,0x5b5a6b,0xf6e4c8,0xa04a18],tuft={speed:1.1,up:1.7,size:.024,life:1.7,gravity:1.5,flutter:.35};
