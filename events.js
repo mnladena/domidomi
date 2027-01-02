@@ -4,7 +4,8 @@
 const odds={event:.4,dream:.1};
 let plan=null,happening=null,dreamt=false;
 // How scared he is, how dark it gets, how close we look and how much the sky burns.
-let fear=0,gloom=0,focus=0,blaze=0;
+// murk is the power cut: at 1 there is next to no light left at all.
+let fear=0,gloom=0,focus=0,blaze=0,murk=0;
 // Bang Jali's head, eyes and upper body follow with some spring.
 const gaze=springy(8.5,.62),nodding=springy(9,.6),glancing=springy(17,.8),jolt=springy(13,.34);
 const skylights=scene.children.filter(o=>o.isLight&&!o.isPointLight).map(o=>[o,o.intensity,o.color.clone()]);
@@ -19,6 +20,8 @@ function rattle(power){
 const landing=[.62,.84],pounceAt=2.3,clashAt=2.54,apartAt=4.5,fleeAt=5.15;
 // The visitor crouches, flies and lands three times over. Only the flight covers ground.
 const HOP=.6,hopLands=[0,1,2].map(i=>HOP*(i+.86)),leaveAt=8.6,fall=1.5;
+// Power cut: when the bulb drops out (under three times a second), dies, and when he lights the lantern.
+const dropouts=[[.3,.4],[.75,.82],[.95,1.2],[1.7,1.8],[2.05,2.35]],diesAt=2.7,matchAt=9;
 const thud=()=>{
   sfx.play('knock',.5,.5,.5);rattle(.18);shake=Math.max(shake,.012);
   burst(new T.Vector3(pocong.position.x,TABLE_Y+.02,-1.5),7,[0xb9a68c,0x8f7c66],{speed:.7,up:.7,size:.013,life:.7});
@@ -64,15 +67,35 @@ const events={
     [2.1,()=>{happening.yaw=.85;happening.fear=.6}],
     [6,()=>happening.yaw=happening.fear=0],[7.1,()=>quip(s.turn?'mine':'yours',true)]
   ],end:()=>nextStep()},
+  blackout:{length:13,cues:[
+    [0,()=>{toys.bulb.on=toys.lantern.on=1}],
+    ...dropouts.map(([at],i)=>[at,()=>sfx.play('zap',.35+.05*i,.9+.1*(i%3),.4)]),
+    [.5,()=>{happening.eyes=.8}],[.95,()=>{happening.yaw=.42;happening.nod=-.16;happening.fear=.25}],
+    [diesAt,()=>{
+      toys.bulb.on=toys.lantern.on=0;toys.bulb.v+=1.5;
+      sfx.music(null);sfx.play('zap',.8,.6,.4);sfx.play('knock',.45,.55,.3);startle(.9);
+      burst(bulb.localToWorld(new T.Vector3(0,-.1,0)),14,[0xfff3b0,0xffc14a],{speed:1.1,up:.5,size:.016,life:1,gravity:4});
+      Object.assign(happening,{eyes:0,yaw:0,nod:0,fear:.7});
+    }],
+    // Nothing but his eyes, looking about.
+    [3.5,()=>happening.eyes=-1],[4.1,()=>happening.eyes=1],[4.6,()=>{happening.eyes=0;quip('blackout',true)}],
+    [6.4,()=>happening.eyes=-1],[6.9,()=>{happening.eyes=0;happening.fear=1;quip('blackout2',true)}],
+    [matchAt-.25,()=>sfx.play('hiss',.4,1.7,-.5)],
+    [matchAt,()=>{toys.lantern.on=1;happening.yaw=-.4;happening.fear=.1}],
+    // The bulb sputters once and comes back, all by itself.
+    [10.1,()=>{toys.bulb.on=1;sfx.play('zap',.4,1,.4);happening.yaw=.42;happening.nod=-.16}],[10.2,()=>toys.bulb.on=0],
+    [10.6,()=>{toys.bulb.on=1;sfx.play('zap',.5,1.2,.4)}],[10.9,()=>{happening.yaw=happening.nod=happening.fear=0;quip('relight',true)}]
+  ],end(){sfx.music('slow');nextStep()}},
   dream:{cues:[[2.6,()=>document.body.classList.add('dreaming')],[3.9,wakeUp]]}
 };
 
 function planEvent(){
   stopEvent();
-  const kinds=['cats','pocong','protest','meteor'];
+  const kinds=['cats','pocong','protest','meteor','blackout'];
   plan=Math.random()<odds.event?{kind:kinds[Math.floor(Math.random()*kinds.length)],turns:4+Math.floor(Math.random()*12)}:null;
 }
 function stopEvent(){
+  if(happening?.kind==='blackout')toys.bulb.on=toys.lantern.on=1;
   happening=null;
   for(const thing of [...cats,dust,pocong,meteor,bits,sweat])thing.visible=false;
   for(const bit of flying)bit.life=0;
@@ -130,6 +153,10 @@ function animateEvents(dt){
   if(h?.kind==='pocong')animatePocong(t,dt);
   if(h?.kind==='meteor')burn=animateMeteor(h,t);
   blaze=mix(blaze,burn,1-Math.exp(-14*dt));
+  const before=murk;
+  murk=mix(murk,h?.kind==='blackout'?animateBlackout(t):0,1-Math.exp(-(t>matchAt||!h?4:30)*dt));
+  if(murk<.002)murk=0;
+  if(before||murk)fadeUnlit();
   animateBits(dt);
   if(h?.kind==='protest'){
     // He pleads with a nod for every other word, then shakes his head at us.
@@ -157,7 +184,7 @@ function animateEvents(dt){
   sweat.visible=fear>.55&&h?.kind==='pocong';
   sweat.position.set(.335+.03*drop,.2-.34*drop*drop,.36);sweat.scale.setScalar(Math.min(1,drop*6,(1-drop)*6));
   for(const [l,full,tint] of skylights){
-    l.intensity=full*(1-.62*gloom)*(1+.75*blaze);l.color.copy(tint).lerp(fireLight,.72*Math.min(blaze,1));
+    l.intensity=full*(1-.62*gloom)*(1-.96*murk)*(1+.75*blaze);l.color.copy(tint).lerp(fireLight,.72*Math.min(blaze,1));
   }
   if(gloom>.002){
     const dim=1-gloom*(.8+.2*Math.sin(now*37)*Math.sin(now*11));
@@ -166,6 +193,26 @@ function animateEvents(dt){
   }
 }
 
+// Cards and sky are painted without light, so they have to fade by hand.
+const skyColor=scene.background.clone(),hazeColor=scene.fog.color.clone();
+function fadeUnlit(){
+  const left=1-.93*murk;
+  scene.background.copy(skyColor).multiplyScalar(left);scene.fog.color.copy(hazeColor).multiplyScalar(left);
+  backMaterial.color.setScalar(left);
+  for(const {m} of pile3D)m.userData.front.material.color.setScalar(left);
+  for(const wisp of steam.children)wisp.material.opacity*=left;
+  if(happening?.kind!=='blackout')return;
+  for(const {userData:{front,base}} of handModels){
+    front.material.color.set(0xb5aeb1).multiplyScalar(left);base.material.color.set(0x544852).multiplyScalar(left);
+  }
+}
+// Returns how dark it should be.
+function animateBlackout(t){
+  if(t>diesAt)return t<matchAt?1:0;
+  const off=dropouts.some(([a,b])=>t>=a&&t<b);
+  toys.bulb.on=toys.bulb.level=off?.04:1;
+  return off?.3:0;
+}
 // His head sinks to one side, then rises and falls with each snore.
 function animateSleep(dt){
   drowsy=mix(drowsy,asleep?1:0,1-Math.exp(-(asleep?1.6:12)*dt));

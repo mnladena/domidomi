@@ -39,9 +39,9 @@ Pilihan suara tersimpan di browser. Bang Jali nyeletuk dengan logat Betawi lewat
 
 Kadang ada kejadian aneh di tengah permainan. Paling banyak satu tiap permainan, dan sering tidak ada sama sekali. Ada yang cuma lewat, ada yang membuat ronde diulang. Juara pun belum tentu sungguhan.
 
-| Kucing berantem | Tamu tengah malam | Meteor |
-| --- | --- | --- |
-| ![Dua kucing berantem di atas meja sampai kartu berhamburan](preview/kucing.png) | ![Pocong berdiri di samping Bang Jali yang ketakutan](preview/pocong.png) | ![Meteor jatuh di belakang pos ronda](preview/meteor.png) |
+| Kucing berantem | Tamu tengah malam | Meteor | Mati lampu |
+| --- | --- | --- | --- |
+| ![Dua kucing berantem di atas meja sampai kartu berhamburan](preview/kucing.png) | ![Pocong berdiri di samping Bang Jali yang ketakutan](preview/pocong.png) | ![Meteor jatuh di belakang pos ronda](preview/meteor.png) | ![Pos ronda gelap gulita, cuma mata Bang Jali yang kelihatan jelas](preview/gelap.png) |
 
 ![Bang Jali ketiduran saat pemain memegang lima belas kartu dalam dua baris](preview/tidur.png)
 

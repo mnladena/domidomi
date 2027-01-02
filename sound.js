@@ -63,6 +63,8 @@ const sfx=(()=>{
       return k<1?Math.tanh(2.4*low*(.25+2.2*flutter)+.35*flutter*Math.sin(2*Math.PI*118*t))*Math.sin(Math.PI*k)**.7*.75:
         (low*.5+.1*Math.sin(phase))*Math.sin(Math.PI*out);
     }],
+    // A loose contact: mains hum with crackling on top.
+    zap:[.2,(t,n)=>Math.tanh(3*Math.sin(2*Math.PI*100*t)+1.6*n*(Math.sin(2*Math.PI*61*t)>.3))*Math.min(1,t*300)*Math.exp(-t*17)*.6],
     // A distant impact that keeps rumbling.
     boom:[3.2,(t,n,rate)=>{
       low+=(n-low)*.018;phase+=2*Math.PI*(34+46*Math.exp(-t*5))/rate;
